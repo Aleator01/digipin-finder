@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DIGIPIN finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade energy on top of a precise national grid.
+   IDEA: a postal survey sheet that behaves like a slot machine, then a game camera.
+   PICTURE: the map of India itself, full height, with the 4x4 DIGIPIN grid lighting up.
+   COLOUR and TYPE: India Post red grid, warm paper land, sea teal, gold lights; Chakra Petch for codes, Inter for text.
+   LAYOUT: map fills the screen, a narrow code panel at the right (below the map on phones). */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ea,#101615);--ink:light-dark(#1b1a17,#ece8de);--mute:light-dark(#6c675c,#9aa39e);--red:light-dark(#c8102e,#ff5560);--gold:#ffb800;--line:light-dark(#ddd4c1,#2a3431);--card:light-dark(#fffdf7,#161e1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100vh;min-height:600px}
+.fig{position:relative;overflow:hidden;background:light-dark(#bcd7dc,#0c1b1f);cursor:crosshair;touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vig{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.55) 100%)}
+.flash{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0}
+.hint{position:absolute;left:16px;top:16px;background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:500;box-shadow:0 4px 18px rgba(0,0,0,.12);pointer-events:none;transition:opacity .3s}
+.read{position:absolute;left:16px;bottom:14px;font:500 13px 'Chakra Petch',monospace;background:var(--card);padding:4px 10px;border-radius:6px;border:1px solid var(--line);pointer-events:none;white-space:nowrap}
+.hud{position:absolute;right:16px;top:16px;font:700 15px 'Chakra Petch',monospace;color:#fff;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
+.side{border-left:1px solid var(--line);padding:24px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:18px;background:var(--bg)}
+h1{font:700 34px/1.05 'Chakra Petch',sans-serif;margin:0;text-wrap:balance}
+h1 b{color:var(--red)}
+.lede{margin:6px 0 0;color:var(--mute);font-size:15px}
+.code{display:flex;align-items:center;gap:4px;justify-content:center;background:#141414;padding:14px 10px;border-radius:12px;box-shadow:inset 0 0 0 2px #2b2b2b,0 6px 20px rgba(0,0,0,.18)}
+.code span{width:clamp(22px,2.4vw,28px);height:44px;display:grid;place-items:center;font:700 clamp(22px,2.4vw,28px) 'Chakra Petch',monospace;color:#5a5a5a;background:#1f1f1f;border-radius:5px}
+.code i{color:#777;font:700 22px 'Chakra Petch';font-style:normal}
+.code span.spin{color:var(--gold);text-shadow:0 0 10px rgba(255,184,0,.8)}
+.code span.lock{color:#fff;background:#c8102e;animation:stamp .25s ease-out}
+@keyframes stamp{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+.status{font-size:14px;color:var(--mute);min-height:44px;margin:0}
+.status b{color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:500}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+form{display:flex;gap:8px}
+input{flex:1;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+label.small{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+.samples button{font-size:14px;min-height:36px;padding:0 10px}
+ol{list-style:none;margin:0;padding:0;font-size:14px;border-top:1px solid var(--line)}
+ol li{display:grid;grid-template-columns:4.2em 1fr 2em;gap:8px;padding:5px 2px;border-bottom:1px solid var(--line);color:var(--mute)}
+ol li em{font-style:normal;text-align:right;white-space:nowrap}
+ol li b{font:700 17px 'Chakra Petch';color:var(--red);text-align:center}
+ol li.on{color:var(--ink);background:light-dark(#fff3cf,#2a2614)}
+ol li.gta em::after{content:" ◆";color:var(--red)}
+.foot{font-size:13px;color:var(--mute);margin-top:auto}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr);height:auto}.fig{height:64vh;min-height:380px}.side{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:600px){h1{font-size:28px}.hint{font-size:13px;right:16px;text-align:center}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="fig" id="fig">
+    <canvas id="cv"></canvas>
+    <div class="vig" id="vig"></div>
+    <div class="flash" id="flash"></div>
+    <div class="hint" id="hint">Loading the map of India…</div>
+    <div class="hud" id="hud"></div>
+    <div class="read" id="read">—</div>
+  </div>
+  <aside class="side">
+    <div>
+      <h1>DIGIPIN <b>finder</b></h1>
+      <p class="lede">Tap any spot in India. The 4×4 grid spins like a slot machine, level after level, until it lands on a 3.8 m square.</p>
+    </div>
+    <div class="code" id="code" aria-live="polite"></div>
+    <p class="status" id="status">Scroll or pinch to zoom, drag to pan, click to pick a spot.</p>
+    <div class="row">
+      <button class="pri" id="copy" disabled>Copy DIGIPIN</button>
+      <button id="replay" disabled>Replay</button>
+      <button id="home">Show all India</button>
+    </div>
+    <div class="row">
+      <button id="fast" aria-pressed="false">Fast mode</button>
+      <button id="snd" aria-pressed="true">Sound on</button>
+    </div>
+    <div>
+      <label class="small" for="ll">Or type a latitude, longitude</label>
+      <form id="f"><input id="ll" placeholder="28.622788, 77.213033" autocomplete="off"><button type="submit">Go</button></form>
+    </div>
+    <div class="row samples" id="samples"></div>
+    <ol id="ladder"></ol>
+    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Base map: Natural Earth, public domain. Levels 9 and 10 (◆) use the stepped “switch” camera.</p>
+  </aside>
+</div>
+<script>
+{
+const B={minLat:2.5,maxLat:38.5,minLon:63.5,maxLon:99.5};
+const G=[['F','C','9','8'],['J','3','2','7'],['K','4','5','6'],['L','M','P','T']];
+const SPIRAL='23456789CFJKLMPT'.split('');
+const POS={};G.forEach((r,i)=>r.forEach((c,j)=>POS[c]=[i,j]));
+const SIZE=['1000 km','250 km','62.5 km','15.6 km','3.9 km','1 km','250 m','60 m','15 m','3.8 m'];
+const SAMPLES=[['Dak Bhawan, Delhi',28.622788,77.213033],['Gateway of India',18.9220,72.8347],['Victoria Memorial',22.5448,88.3426],['Marina Beach',13.0500,80.2824]];
+const K=Math.cos(20.5*Math.PI/180);
+const $=id=>document.getElementById(id);
+const cv=$('cv'),fig=$('fig'),ctx=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function encode(lat,lon){
+  let b={...B};const out=[];
+  for(let l=0;l<10;l++){
+    const dLat=(b.maxLat-b.minLat)/4,dLon=(b.maxLon-b.minLon)/4;
+    const r=Math.max(0,Math.min(3,Math.ceil((b.maxLat-lat)/dLat)-1));
+    const c=Math.max(0,Math.min(3,Math.floor((lon-b.minLon)/dLon)));
+    const cell={minLat:b.maxLat-(r+1)*dLat,maxLat:b.maxLat-r*dLat,minLon:b.minLon+c*dLon,maxLon:b.minLon+(c+1)*dLon};
+    out.push({sym:G[r][c],r,c,parent:b,cell});b=cell;
+  }
+  return out;
+}
+const fmt=p=>p.slice(0,3).map(x=>x.sym).join('')+'-'+p.slice(3,6).map(x=>x.sym).join('')+'-'+p.slice(6).map(x=>x.sym).join('');
+
+/* ---------- palette ---------- */
+const PAL={light:{sea:'#bcd7dc',land:'#e6dfcc',india:'#faf6ec',coast:'#8fb3ba',state:'#c9bc9c',grid:'#c8102e',city:'#3a362e',halo:'#faf6ec'},
+           dark:{sea:'#0c1b1f',land:'#1b2421',india:'#26302c',coast:'#2f5158',state:'#435049',grid:'#ff5560',city:'#d9d4c8',halo:'#141b19'}};
+let pal=PAL.light;
+function theme(){const t=document.documentElement.dataset.theme;pal=PAL[t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light']}
+theme();new MutationObserver(theme).observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+
+/* ---------- camera ---------- */
+let W=0,H=0,DPR=1;
+const cam={x:81.5,y:20.5,s:10};
+const P=(lon,lat)=>[(lon-cam.x)*cam.s*K+W/2+shake.x,(cam.y-lat)*cam.s+H/2+shake.y];
+const U=(px,py)=>[(px-W/2)/(cam.s*K)+cam.x,cam.y-(py-H/2)/cam.s];
+const fit=(b,pad=.86)=>({x:(b.minLon+b.maxLon)/2,y:(b.minLat+b.maxLat)/2,s:Math.min(W/((b.maxLon-b.minLon)*K),H/(b.maxLat-b.minLat))*pad});
+const shake={x:0,y:0,a:0};
+const ro=new ResizeObserver(()=>{const r=fig.getBoundingClientRect();const first=!W;W=r.width;H=r.height;DPR=Math.min(2,devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;if(first||!path)Object.assign(cam,fit(B,.94))});
+ro.observe(fig);
+
+/* ---------- geography ---------- */
+let geo=null;
+const prep=a=>a.map(r=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<r.length;i+=2){x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);y0=Math.min(y0,r[i+1]);y1=Math.max(y1,r[i+1])}return{a:r,bb:[x0,y0,x1,y1]}});
+fetch('geo.json').then(r=>r.json()).then(d=>{geo={c:prep(d.c),i:prep(d.i),s:prep(d.s),p:d.p};$('hint').textContent='Click anywhere in India'}).catch(()=>{$('hint').textContent='Map outline failed to load. The grid still works.'});
+
+function clip(p,x0,y0,x1,y1){
+  for(let e=0;e<4;e++){
+    const n=p.length;if(n<6)return[];const o=[];
+    const ins=(x,y)=>e===0?x>=x0:e===1?x<=x1:e===2?y>=y0:y<=y1;
+    const X=(ax,ay,bx,by)=>{if(e<2){const v=e===0?x0:x1,t=(v-ax)/(bx-ax);o.push(v,ay+t*(by-ay))}else{const v=e===2?y0:y1,t=(v-ay)/(by-ay);o.push(ax+t*(bx-ax),v)}};
+    let px=p[n-2],py=p[n-1],pi=ins(px,py);
+    for(let i=0;i<n;i+=2){const x=p[i],y=p[i+1],ci=ins(x,y);if(ci){if(!pi)X(px,py,x,y);o.push(x,y)}else if(pi)X(px,py,x,y);px=x;py=y;pi=ci}
+    p=o;
+  }
+  return p;
+}
+function rings(list,v,fill,stroke,lw){
+  ctx.beginPath();
+  for(const r of list){
+    if(r.bb[2]<v[0]||r.bb[0]>v[2]||r.bb[3]<v[1]||r.bb[1]>v[3])continue;
+    const a=(r.bb[0]>=v[0]&&r.bb[2]<=v[2]&&r.bb[1]>=v[1]&&r.bb[3]<=v[3])?r.a:clip(r.a,v[0],v[1],v[2],v[3]);
+    if(a.length<6)continue;
+    let q=P(a[0],a[1]);ctx.moveTo(q[0],q[1]);
+    for(let i=2;i<a.length;i+=2){q=P(a[i],a[i+1]);ctx.lineTo(q[0],q[1])}
+    ctx.closePath();
+  }
+  if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}
+}
+
+/* ---------- animation state ---------- */
+let path=null,pin=null,locked=0,gridB=B,prevB=null,gridA=1,hover=null,lockFx=null,brackets=null,pinDrop=0,running=false;
+const light=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+const fx={gray:0,blur:0};
+
+function drawGrid(b,alpha,labels){
+  const [x0,y0]=P(b.minLon,b.maxLat),[x1,y1]=P(b.maxLon,b.minLat);
+  const cw=(x1-x0)/4,ch=(y1-y0)/4;if(cw<5||alpha<=0)return;
+  ctx.save();ctx.globalAlpha=alpha;
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    const lt=labels?light[r][c]:0,X=x0+c*cw,Y=y0+r*ch;
+    if(lt>.02){ctx.fillStyle=`rgba(255,184,0,${.72*lt})`;ctx.shadowColor='rgba(255,184,0,.9)';ctx.shadowBlur=24*lt;ctx.fillRect(X,Y,cw,ch);ctx.shadowBlur=0}
+    if(labels&&lockFx&&lockFx.r===r&&lockFx.c===c){const on=Math.floor(lockFx.t/90)%2===0||lockFx.t>540;ctx.fillStyle=on?'rgba(200,16,46,.55)':'rgba(255,184,0,.5)';ctx.fillRect(X,Y,cw,ch)}
+    if(labels&&hover&&hover.r===r&&hover.c===c&&!running){ctx.fillStyle='rgba(200,16,46,.14)';ctx.fillRect(X,Y,cw,ch)}
+  }
+  ctx.strokeStyle=pal.grid;ctx.lineWidth=1.25;ctx.beginPath();
+  for(let i=1;i<4;i++){ctx.moveTo(x0+i*cw,y0);ctx.lineTo(x0+i*cw,y1);ctx.moveTo(x0,y0+i*ch);ctx.lineTo(x1,y0+i*ch)}
+  ctx.stroke();ctx.lineWidth=2.5;ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+  if(labels){
+    const fs=Math.max(13,Math.min(54,Math.min(cw,ch)*.34));
+    ctx.font=`700 ${fs}px "Chakra Petch",monospace`;ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++){const lt=light[r][c];ctx.fillStyle=lt>.3?'#fff':pal.grid;ctx.globalAlpha=alpha*(lt>.3?1:.5);ctx.fillText(G[r][c],x0+(c+.5)*cw,y0+(r+.5)*ch)}
+  }
+  ctx.restore();
+}
+
+function sub(b,al){const [x0,y0]=P(b.minLon,b.maxLat),[x1,y1]=P(b.maxLon,b.minLat),w=(x1-x0)/16,h=(y1-y0)/16;if(w<6||al<=0)return;ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=pal.grid;ctx.lineWidth=1;ctx.beginPath();for(let i=1;i<16;i++){if(i%4===0)continue;ctx.moveTo(x0+i*w,y0);ctx.lineTo(x0+i*w,y1);ctx.moveTo(x0,y0+i*h);ctx.lineTo(x1,y0+i*h)}ctx.stroke();ctx.restore()}
+function frame(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(shake.a>.1){shake.x=(Math.random()-.5)*shake.a;shake.y=(Math.random()-.5)*shake.a;shake.a*=.86}else{shake.x=shake.y=0;shake.a=0}
+  cv.style.filter=fx.gray||fx.blur?`grayscale(${fx.gray}) contrast(${1+fx.gray*.15}) blur(${fx.blur}px)`:'';
+  ctx.fillStyle=pal.sea;ctx.fillRect(0,0,W,H);
+  const a=U(-W*.1,H*1.1),b=U(W*1.1,-H*.1),v=[a[0],a[1],b[0],b[1]];
+  if(geo){
+    rings(geo.c,v,pal.land,pal.coast,1);
+    rings(geo.i,v,pal.india,pal.coast,1.5);
+    ctx.setLineDash([4,4]);rings(geo.s,v,null,pal.state,1);ctx.setLineDash([]);
+    const thr=8e6/Math.max(1,(cam.s/12)**2),boxes=[];
+    ctx.font='500 13px Inter,sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';
+    for(const [n,lon,lat,pop] of geo.p){
+      if(lon<v[0]||lon>v[2]||lat<v[1]||lat>v[3])continue;
+      const [x,y]=P(lon,lat);ctx.fillStyle=pal.city;ctx.beginPath();ctx.arc(x,y,pop>thr?3:1.8,0,7);ctx.fill();
+      if(pop<thr)continue;
+      const w=ctx.measureText(n).width,bx=[x+6,y-8,x+10+w,y+8];
+      if(boxes.some(o=>bx[0]<o[2]&&bx[2]>o[0]&&bx[1]<o[3]&&bx[3]>o[1]))continue;boxes.push(bx);
+      ctx.lineWidth=3;ctx.strokeStyle=pal.halo;ctx.strokeText(n,x+7,y);ctx.fillStyle=pal.city;ctx.fillText(n,x+7,y);
+    }
+  }
+  if(prevB)drawGrid(prevB,.28,false);
+  sub(gridB,gridA*.16);
+  drawGrid(gridB,gridA,true);
+  if(path)for(let l=0;l<locked;l++){
+    const c=path[l].cell,[x0,y0]=P(c.minLon,c.maxLat),[x1,y1]=P(c.maxLon,c.minLat);
+    if(x1-x0>W*3)continue;
+    ctx.strokeStyle=pal.grid;ctx.lineWidth=x1-x0<4?1.5:3;ctx.strokeRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0));
+  }
+  if(brackets){
+    const c=brackets.b,[x0,y0]=P(c.minLon,c.maxLat),[x1,y1]=P(c.maxLon,c.minLat),k=brackets.k;
+    const cx=(x0+x1)/2,cy=(y0+y1)/2,hw=(x1-x0)/2*k+4,hh=(y1-y0)/2*k+4,L=Math.min(hw,hh)*.45;
+    ctx.strokeStyle='#ffb800';ctx.lineWidth=3;ctx.beginPath();
+    for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const px=cx+sx*hw,py=cy+sy*hh;ctx.moveTo(px,py-sy*L);ctx.lineTo(px,py);ctx.lineTo(px-sx*L,py)}
+    ctx.stroke();
+  }
+  if(pin){
+    const [x,y]=P(pin[1],pin[0]),h=pinDrop>0?-Math.abs(Math.sin(pinDrop*9))*22*pinDrop:0;
+    ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y,6,2.5,0,0,7);ctx.fill();
+    ctx.save();ctx.translate(x,y+h);ctx.fillStyle=pal.grid;ctx.strokeStyle='#fff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-4,-10,-11,-14,-11,-22);ctx.arc(0,-22,11,Math.PI,0);ctx.bezierCurveTo(11,-14,4,-10,0,0);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-22,4,0,7);ctx.fill();ctx.restore();
+  }
+  for(const r of light)for(let c=0;c<4;c++)r[c]*=.88;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- sound ---------- */
+let AC=null,sound=true;
+function tone(f,d,type='square',g=.04,f2){if(!sound||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+d)}
+function whoosh(up){if(!sound||!AC)return;const t=AC.currentTime,n=AC.sampleRate*.35,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=buf;f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(up?300:2400,t);f.frequency.exponentialRampToValueAtTime(up?2400:250,t+.3);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+.33);s.connect(f).connect(g).connect(AC.destination);s.start(t)}
+const tick=k=>tone(900+k*25,.035,'square',.03);
+const thunk=()=>{tone(180,.16,'sine',.25,70);tone(1320,.08,'triangle',.05)};
+
+/* ---------- timing ---------- */
+let RUN=0,SP=reduce?.25:1;
+const raf=()=>new Promise(r=>requestAnimationFrame(r));
+async function wait(ms,id){const end=performance.now()+ms*SP;while(performance.now()<end){await raf();if(id!==RUN)throw 0}}
+const ease={io:t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,out:t=>1-(1-t)**4,expo:t=>t>=1?1:1-2**(-10*t)};
+async function fly(to,ms,id,e=ease.io){
+  const a={...cam},la=Math.log(a.s),lb=Math.log(to.s),t0=performance.now(),dur=Math.max(1,ms*SP);
+  for(;;){
+    await raf();if(id!==RUN)throw 0;
+    const t=Math.min(1,(performance.now()-t0)/dur),k=e(t),s=Math.exp(la+(lb-la)*k);
+    const w=Math.abs(lb-la)>.01?(1-a.s/s)/(1-a.s/to.s):k;
+    cam.x=a.x+(to.x-a.x)*w;cam.y=a.y+(to.y-a.y)*w;cam.s=s;
+    if(t>=1)return;
+  }
+}
+async function tween(fn,ms,id,e=ease.io){const t0=performance.now(),dur=Math.max(1,ms*SP);for(;;){await raf();if(id!==RUN)throw 0;const t=Math.min(1,(performance.now()-t0)/dur);fn(e(t));if(t>=1)return}}
+
+/* ---------- panel ---------- */
+const code=$('code'),ladder=$('ladder');
+code.innerHTML=Array.from({length:10},(_,i)=>'<span>·</span>'+(i===2||i===5?'<i>-</i>':'')).join('');
+const slots=[...code.querySelectorAll('span')];
+ladder.innerHTML=SIZE.map((s,i)=>`<li class="${i>7?'gta':''}"><span>Level ${i+1}</span><em>≈ ${s}</em><b></b></li>`).join('');
+const rungs=[...ladder.children];
+$('samples').innerHTML=SAMPLES.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
+function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.className=r.className.replace(/\bon\b/,'');r.querySelector('b').textContent=''})}
+function setRung(l){rungs.forEach((r,i)=>r.classList.toggle('on',i===l))}
+function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';rungs[l].querySelector('b').textContent=path[l].sym}
+const status=h=>$('status').innerHTML=h;
+const hud=t=>{$('hud').textContent=t||'';$('hud').style.opacity=t?1:0};
+
+/* ---------- the show ---------- */
+async function slot(l,id){
+  const p=path[l],t=SPIRAL.indexOf(p.sym),n=l===0?32+Math.floor(Math.random()*16):10+Math.floor(Math.random()*8),start=((t-n)%16+16)%16;
+  for(let k=0;k<=n;k++){
+    const sym=SPIRAL[(start+k)%16],[r,c]=POS[sym];light[r][c]=1;
+    slots[l].textContent=sym;slots[l].className='spin';tick(k%16);
+    const f=k/n;await wait(l===0?20+150*f**3:(16+110*f**3)*(1-l*.05),id);
+  }
+}
+async function lockCell(l,id){
+  const p=path[l];lockFx={r:p.r,c:p.c,t:0};thunk();lockSlot(l);
+  await tween(k=>lockFx.t=k*560,420,id,t=>t);lockFx=null;locked=l+1;
+}
+async function snap(to,id,up){
+  whoosh(up);fx.blur=5;
+  await fly(to,170,id,ease.expo);
+  fx.blur=0;shake.a=reduce?0:14;tone(90,.2,'sine',.3,45);
+  await wait(230,id);
+}
+function mid(a,b,k){return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,s:Math.exp(Math.log(a.s)+(Math.log(b.s)-Math.log(a.s))*k)}}
+
+async function run(lat,lon){
+  const id=++RUN;running=true;
+  if(!AC&&sound){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(AC&&AC.state==='suspended')AC.resume();
+  path=encode(lat,lon);pin=[lat,lon];locked=0;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;pinDrop=0;
+  resetPanel();$('copy').disabled=true;$('replay').disabled=false;$('hint').style.opacity=0;hud('');$('vig').style.opacity=0;
+  status(`Spinning for <b>${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E</b>…`);
+  try{
+    const home=fit(B,.94);
+    if(Math.abs(Math.log(cam.s/home.s))>.05||Math.abs(cam.x-home.x)>1||Math.abs(cam.y-home.y)>1)await fly(home,700,id);
+    for(let l=0;l<8;l++){
+      setRung(l);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
+      await slot(l,id);await lockCell(l,id);
+      prevB=path[l].parent;
+      await fly(fit(path[l].cell),l===0?850:620,id);
+      gridB=path[l].cell;await tween(k=>gridA=k,220,id);
+      await wait(60,id);
+    }
+    /* levels 9 and 10: stepped "character switch" camera */
+    status('Switching camera for the last two levels…');
+    fx.gray=reduce?0:.9;$('vig').style.opacity=1;hud('SWITCH');
+    const v8=fit(path[7].cell);
+    await snap(fit(path[4].cell),id,true);
+    await snap(fit(path[1].cell),id,true);
+    await wait(250,id);
+    for(const l of [3,5,6])await snap(fit(path[l].cell),id,false);
+    await snap(v8,id,false);
+    for(let l=8;l<10;l++){
+      setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
+      brackets={b:path[l].cell,k:2.4};tone(1500,.05,'square',.04);
+      await tween(k=>brackets.k=2.4-1.4*k,320,id,ease.out);
+      await lockCell(l,id);brackets=null;prevB=path[l].parent;
+      const from={...cam},to=fit(path[l].cell,l===9?.55:.86);
+      await snap(mid(from,to,.5),id,false);
+      await snap(to,id,false);
+      gridB=path[l].cell;gridA=l===9?0:1;
+    }
+    $('vig').style.opacity=0;hud('');fx.gray=0;
+    $('flash').style.transition='none';$('flash').style.opacity=.85;await raf();
+    $('flash').style.transition='opacity .6s';$('flash').style.opacity=0;
+    tone(660,.12,'triangle',.08);setTimeout(()=>tone(990,.25,'triangle',.08),110);
+    await tween(k=>pinDrop=1-k,700,id,t=>t);pinDrop=0;
+    finish();
+  }catch(e){if(e!==0)throw e}
+}
+function finish(){
+  running=false;setRung(-1);locked=10;
+  status(`<b>${fmt(path)}</b> is the DIGIPIN for ${pin[0].toFixed(6)}°N, ${pin[1].toFixed(6)}°E. The pin sits inside a ≈3.8 m square.`);
+  $('copy').disabled=false;
+}
+function instant(lat,lon){RUN++;path=encode(lat,lon);pin=[lat,lon];resetPanel();for(let l=0;l<10;l++)lockSlot(l);gridB=path[9].cell;prevB=path[9].parent;gridA=0;brackets=lockFx=null;fx.gray=fx.blur=0;$('vig').style.opacity=0;hud('');$('hint').style.opacity=0;$('replay').disabled=false;Object.assign(cam,fit(path[9].cell,.55));finish()}
+function pick(lat,lon){
+  if(!(lat>=B.minLat&&lat<=B.maxLat&&lon>=B.minLon&&lon<=B.maxLon)){status('That spot is outside the DIGIPIN area (2.5–38.5°N, 63.5–99.5°E). Try somewhere in India.');return}
+  if($('fast').getAttribute('aria-pressed')==='true'&&SP<.2)return instant(lat,lon);
+  if(innerWidth<=820&&fig.getBoundingClientRect().top<-40)fig.scrollIntoView({behavior:reduce?'auto':'smooth'});
+  run(lat,lon);
+}
+
+/* ---------- input ---------- */
+let drag=null;
+fig.addEventListener('pointerdown',e=>{fig.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false}});
+fig.addEventListener('pointermove',e=>{
+  const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,[lon,lat]=U(px,py);
+  $('read').textContent=`${lat.toFixed(4)}°N  ${lon.toFixed(4)}°E`;
+  const dLat=(gridB.maxLat-gridB.minLat)/4,dLon=(gridB.maxLon-gridB.minLon)/4;
+  const rr=Math.floor((gridB.maxLat-lat)/dLat),cc=Math.floor((lon-gridB.minLon)/dLon);
+  hover=rr>=0&&rr<4&&cc>=0&&cc<4?{r:rr,c:cc}:null;
+  if(drag&&!running){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(drag.moved){cam.x=drag.cx-dx/(cam.s*K);cam.y=drag.cy+dy/cam.s}}
+});
+fig.addEventListener('pointerup',e=>{
+  if(drag&&!drag.moved){const r=fig.getBoundingClientRect(),[lon,lat]=U(e.clientX-r.left,e.clientY-r.top);pick(lat,lon)}
+  drag=null;
+});
+fig.addEventListener('wheel',e=>{
+  if(running)return;e.preventDefault();
+  const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,[lon,lat]=U(px,py);
+  cam.s=Math.max(5,Math.min(5e7,cam.s*Math.exp(-e.deltaY*.0015)));
+  cam.x=lon-(px-W/2)/(cam.s*K);cam.y=lat+(py-H/2)/cam.s;
+},{passive:false});
+$('f').addEventListener('submit',e=>{e.preventDefault();const m=$('ll').value.match(/(-?\d+(?:\.\d+)?)[^\d-]+(-?\d+(?:\.\d+)?)/);if(!m){status('Type two numbers: latitude, then longitude. For example 28.622788, 77.213033.');return}pick(+m[1],+m[2])});
+$('samples').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=SAMPLES[+b.dataset.i];$('ll').value=`${s[1]}, ${s[2]}`;pick(s[1],s[2])});
+$('replay').addEventListener('click',()=>pin&&pick(pin[0],pin[1]));
+$('home').addEventListener('click',async()=>{const id=++RUN;running=false;fx.gray=fx.blur=0;brackets=lockFx=null;$('vig').style.opacity=0;hud('');gridB=B;prevB=null;gridA=1;locked=path?Math.min(locked,10):0;try{await fly(fit(B,.94),900,id)}catch(e){}});
+$('copy').addEventListener('click',async()=>{const t=fmt(path);try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy DIGIPIN',1500)}catch(e){status(`Copy was blocked here. Your code is <b>${t}</b>; select it to copy.`)}});
+$('fast').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);SP=on?.35:(reduce?.25:1)});
+$('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.setAttribute('aria-pressed',sound);e.currentTarget.textContent=sound?'Sound on':'Sound off'});
+}
+</script>
+</body>
+</html>
