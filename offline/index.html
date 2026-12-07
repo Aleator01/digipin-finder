@@ -138,7 +138,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     </div>
     <div class="row samples" id="samples"></div>
     <ol id="ladder"></ol>
-    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Base map: Natural Earth, public domain. Levels 8 to 10 (◆) zoom in with a stepped “switch” camera.</p>
+    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Base map: Natural Earth, public domain. Levels 6 to 8 (◆) use the GTA-style switch camera with its sound; levels 9 and 10 glide in smoothly.</p>
   </aside>
 </div>
 <script>
@@ -147,6 +147,7 @@ const B={minLat:2.5,maxLat:38.5,minLon:63.5,maxLon:99.5};
 const G=[['F','C','9','8'],['J','3','2','7'],['K','4','5','6'],['L','M','P','T']];
 const SPIRAL='23456789CFJKLMPT'.split('');
 const POS={};G.forEach((r,i)=>r.forEach((c,j)=>POS[c]=[i,j]));
+const SWITCH=5; /* levels 6 to 8 use the GTA-style switch camera, 9 and 10 glide in */
 const SIZE=['1000 km','250 km','62.5 km','15.6 km','3.9 km','1 km','250 m','60 m','15 m','3.8 m'];
 const SAMPLES=[['Dak Bhawan, Delhi',28.622788,77.213033],['Gateway of India',18.9220,72.8347],['Victoria Memorial',22.5448,88.3426],['Marina Beach',13.0500,80.2824]];
 const K=Math.cos(20.5*Math.PI/180);
@@ -273,6 +274,10 @@ function frame(){
     if(x1-x0>W*3)continue;
     ctx.strokeStyle=pal.grid;ctx.lineWidth=x1-x0<4?1.5:3;ctx.strokeRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0));
   }
+  if(hl){
+    const c=hl.b,[x0,y0]=P(c.minLon,c.maxLat),[x1,y1]=P(c.maxLon,c.minLat),a=.55+.45*Math.sin((performance.now()-hl.t)/140);
+    if(x1-x0<W*3){ctx.save();ctx.fillStyle=`rgba(255,184,0,${.18+.17*a})`;ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.strokeStyle='#ffb800';ctx.lineWidth=4;ctx.globalAlpha=.6+.4*a;ctx.strokeRect(x0,y0,x1-x0,y1-y0);ctx.restore()}
+  }
   if(brackets){
     const c=brackets.b,[x0,y0]=P(c.minLon,c.maxLat),[x1,y1]=P(c.maxLon,c.minLat),k=brackets.k;
     const cx=(x0+x1)/2,cy=(y0+y1)/2,hw=(x1-x0)/2*k+4,hh=(y1-y0)/2*k+4,L=Math.min(hw,hh)*.45;
@@ -338,7 +343,7 @@ async function swStart(id){
 function swStop(fade){if(!swSrc)return;const {s,g}=swSrc;swSrc=null;try{if(fade){const t=AC.currentTime;g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.25);s.stop(t+.3)}else s.stop()}catch(e){}}
 async function until(t,id){while(performance.now()<t){await raf();if(id!==RUN)throw 0}}
 /* camera after a cut: overshoot that settles in 0.48 s with blur and glare, then a slow creep in, driven every frame */
-var camFx=null;
+var camFx=null,hl=null;
 const camAt=(to,dz)=>{cam.x=to.x;cam.y=to.y;cam.s=to.s*2**dz};
 
 function camTick(now){
@@ -351,7 +356,7 @@ function cutNow(to){camFx={to,t:performance.now()};camTick(camFx.t)}
 const code=$('code'),ladder=$('ladder');
 code.innerHTML=Array.from({length:10},(_,i)=>'<span>·</span>'+(i===2||i===5?'<i>-</i>':'')).join('');
 const slots=[...code.querySelectorAll('span')];
-ladder.innerHTML=SIZE.map((s,i)=>`<li class="${i>6?'gta':''}"><span>Level ${i+1}</span><em>≈ ${s}</em><b></b></li>`).join('');
+ladder.innerHTML=SIZE.map((s,i)=>`<li class="${i>=SWITCH&&i<SWITCH+3?'gta':''}"><span>Level ${i+1}</span><em>≈ ${s}</em><b></b></li>`).join('');
 const rungs=[...ladder.children];
 $('samples').innerHTML=SAMPLES.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
 function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.className=r.className.replace(/\bon\b/,'');r.querySelector('b').textContent=''})}
@@ -398,7 +403,7 @@ async function run(lat,lon,n=10){
   try{
     const home=fit(B,.94);
     if(Math.abs(Math.log(cam.s/home.s))>.05||Math.abs(cam.x-home.x)>1||Math.abs(cam.y-home.y)>1)await fly(home,700,id);
-    for(let l=0;l<Math.min(7,path.length);l++){
+    for(let l=0;l<Math.min(SWITCH,path.length);l++){
       setRung(l);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
       await slot(l,id);await lockCell(l,id);
       prevB=path[l].parent;
@@ -407,25 +412,38 @@ async function run(lat,lon,n=10){
       await wait(60,id);
     }
     /* levels 8 to 10: GTA V style switch. One cut per level: 8, then 9, then 10 */
-    if(path.length>7){
+    if(path.length>SWITCH){
       status('Switching camera…');$('vig').style.opacity=1;hud('SWITCH');
       if(!reduce)await tween(k=>fx.gray=.8*k,300,id);
-      /* level 8 is picked before the sound starts, so its cut lands on the first hit */
+      /* level 6 is picked before the sound starts, so its cut lands on the first hit */
       const pickIt=async(l,fast)=>{setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
         brackets={b:path[l].cell,k:2.4};tone(1500,.05,'square',.04);
         await tween(k=>brackets.k=2.4-1.4*k,fast?200:360,id,ease.out);await lockCell(l,id,fast?260:420);brackets=null};
-      await pickIt(7,false);
+      await pickIt(SWITCH,false);
       swQuiet=!!swSrc||sound;const T0=await swStart(id);swQuiet=!!swSrc;const at=i=>T0+SW_HITS[i]*1000*SP;
-      for(let l=7;l<path.length;l++){
-        const i=l-7;
+      const gEnd=Math.min(path.length,SWITCH+3);
+      for(let l=SWITCH;l<gEnd;l++){
+        const i=l-SWITCH;
         if(i>0){await until(Math.max(performance.now(),at(i)-(i===1?520:900)*SP),id);await pickIt(l,i===1)}
         await until(at(i),id);
         prevB=path[l].parent;gridB=path[l].cell;gridA=l===path.length-1?0:1;
         cutNow(fit(path[l].cell,l===path.length-1?.55:.86));
       }
-      const used=path.length-7;
-      if(used<3)await until(at(used-1)+700*SP,id).then(()=>swStop(true));else await until(T0+(SW_LEN-.25)*1000*SP,id);
+      const used=gEnd-SWITCH;
+      if(used<3)await until(at(used-1)+700*SP,id).then(()=>swStop(true));else await until(at(2)+650*SP,id);
       camFx=null;swQuiet=false;
+      $('vig').style.opacity=0;hud('');
+      if(fx.gray)await tween(k=>fx.gray=.8*(1-k),350,id);
+    }
+    /* levels 9 and 10: a smooth glide into each cell, with the cell lit up before and during the move */
+    for(let l=SWITCH+3;l<path.length;l++){
+      setRung(l);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
+      hl={b:path[l].cell,t:performance.now()};
+      await lockCell(l,id,360);prevB=path[l].parent;
+      await fly(fit(path[l].cell,l===path.length-1?.55:.86),1300,id,ease.io);
+      gridB=path[l].cell;
+      if(l<path.length-1)await tween(k=>gridA=k,220,id);else gridA=0;
+      hl=null;
     }
     $('vig').style.opacity=0;hud('');fx.gray=0;
     $('flash').style.transition='none';$('flash').style.opacity=.85;await raf();
@@ -433,7 +451,7 @@ async function run(lat,lon,n=10){
     tone(660,.12,'triangle',.08);setTimeout(()=>tone(990,.25,'triangle',.08),110);
     await tween(k=>pinDrop=1-k,700,id,t=>t);pinDrop=0;
     finish();
-  }catch(e){camFx=null;swStop();swQuiet=false;if(e!==0)throw e}
+  }catch(e){camFx=null;hl=null;swStop();swQuiet=false;if(e!==0)throw e}
 }
 function finish(){
   running=false;setRung(-1);locked=path.length;
