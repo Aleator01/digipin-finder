@@ -372,11 +372,12 @@ async function run(lat,lon,n=10){
     tone(660,.12,'triangle',.08);setTimeout(()=>tone(990,.25,'triangle',.08),110);
     await tween(k=>pinDrop=1-k,700,id,t=>t);pinDrop=0;
     running=false;interact(true);setRung(-1);locked=path.length;
-    status(`${doneMsg()}${acc?` Your device reports its location is accurate to about ${Math.round(acc)} m.`:''}`);
+    status(`${doneMsg()}${acc?accNote(acc):''}`);
     $('copy').disabled=false;afterDone();
   }catch(e){if(e!==0)throw e}
 }
 let acc=null;
+const accNote=a=>{const d=a>=1000?`${Math.round(a/1000)} km`:`${Math.round(a)} m`;return a>100?` <b>Careful:</b> your device only knows where you are to within about ${d}, so this code may not be your real spot. A phone with GPS gives a much closer fix.`:` Your device reports its location is accurate to about ${d}.`};
 function pick(lat,lon,a=null,n=10){
   acc=a;
   if(!(lat>=B.minLat&&lat<=B.maxLat&&lon>=B.minLon&&lon<=B.maxLon)){status('That spot is outside the DIGIPIN area (2.5–38.5°N, 63.5–99.5°E). Try somewhere in India.');return}
