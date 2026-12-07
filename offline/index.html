@@ -646,7 +646,7 @@ bmRender();
 var curPlace=null;
 function setBar(r){$('stop').hidden=$('skip').hidden=!r;$('replay2').hidden=r}
 $('replay2').addEventListener('click',()=>$('replay').click());
-let placeCache={};try{placeCache=JSON.parse(localStorage.getItem('digipin-places')||'{}')||{}}catch(e){}
+let placeCache={};try{placeCache=JSON.parse(localStorage.getItem('digipin-places2')||'{}')||{}}catch(e){}
 let nomiLast=0;
 async function nomi(lat,lon){const gap=nomiLast+1100-Date.now();if(gap>0)await new Promise(r=>setTimeout(r,gap));nomiLast=Date.now();
   const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&zoom=18&addressdetails=1&accept-language=en`);
@@ -655,33 +655,41 @@ async function photon(lat,lon){const r=await fetch(`https://photon.komoot.io/rev
   const f=(await r.json()).features?.[0];if(!f)throw 0;const q=f.properties,[lo,la]=f.geometry.coordinates;
   return{lat:la,lon:lo,name:q.name,category:q.osm_key,address:{suburb:q.district||q.locality,city:q.city,state_district:q.county,state:q.state,postcode:q.postcode}}}
 async function postPin(place,a){try{const r=await fetch(`https://api.postalpincode.in/postoffice/${encodeURIComponent(place)}`);const j=await r.json();
-  const list=(j&&j[0]&&j[0].PostOffice)||[];const low=x=>String(x||'').toLowerCase();
-  const hit=list.find(o=>a.state_district&&low(o.District)===low(a.state_district))||list.find(o=>a.state&&low(o.State)===low(a.state));
-  return hit?hit.Pincode:null}catch(e){return null}}
+  const list=(j&&j[0]&&j[0].PostOffice)||[],low=x=>String(x||'').toLowerCase().replace(/ (tehsil|taluka|district)$/,'');
+  const d=low(a.state_district||a.county);const hit=d&&list.find(o=>low(o.District)===d);return hit?hit.Pincode:null}catch(e){return null}}
+/* nearest named places and PIN areas around a point, from Photon (OpenStreetMap data), sorted by distance */
+async function nearby(lat,lon){const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&limit=10&lang=en&radius=25&osm_tag=place`);if(!r.ok)throw 0;
+  const fs=(await r.json()).features||[];
+  const places=fs.filter(f=>f.properties.osm_value!=='postcode'&&f.properties.name).map(f=>({name:f.properties.name,pin:f.properties.postcode,d:km(lat,lon,f.geometry.coordinates[1],f.geometry.coordinates[0])}));
+  const pc=fs.find(f=>f.properties.osm_value==='postcode'&&/^\d{6}$/.test(f.properties.name||''));
+  return{place:places[0]||null,pin:pc?pc.properties.name:null}}
 const km=(a,b,c,d)=>{const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180);return R*Math.hypot(x,y)};
 async function resolvePlace(lat,lon){
-  let j;try{j=await nomi(lat,lon)}catch(e){j=await photon(lat,lon)}
-  const a=j.address||{};if(!a.state&&!a.city&&!a.town&&!a.village)throw new Error('no place');
-  const poi=j.name&&!/^(place|highway|boundary|landuse)$/.test(j.category||'')?j.name:'';
-  const local=a.neighbourhood||a.suburb||a.quarter||a.hamlet||a.village||'';
-  const town=a.town||a.city||a.municipality||a.village||'';
+  let j=null;try{j=await nomi(lat,lon)}catch(e){try{j=await photon(lat,lon)}catch(e2){}}
+  const a=(j&&j.address)||{};
+  const poi=j&&j.name&&!/^(place|highway|boundary|landuse|natural)$/.test(j.category||'')?j.name:'';
+  let local=a.neighbourhood||a.suburb||a.quarter||a.hamlet||a.village||'',near=false;
+  const town=a.town||a.city||a.municipality||'';
+  let pin=(String(a.postcode||'').match(/\d{6}/)||[])[0]||null,pinGuess=false;
+  if(!local||!pin||!j){let nb=null;try{nb=await nearby(lat,lon)}catch(e){}
+    if(nb){if(!local&&nb.place){local=nb.place.name;near=nb.place.d>0.5}
+      if(!pin){pin=(!near&&nb.place&&/^\d{6}$/.test(nb.place.pin||'')?nb.place.pin:null)||nb.pin||(nb.place&&/^\d{6}$/.test(nb.place.pin||'')?nb.place.pin:null);pinGuess=!!pin}}}
+  if(!pin){for(const name of [local,town,a.state_district].filter(Boolean)){pin=await postPin(name,a);if(pin){pinGuess=true;break}}}
   const dist=(a.state_district||a.county||'').replace(/ (Tehsil|Taluka|Mandal)$/,'');
   const uniq=[];for(const x of [local,town,dist,a.state])if(x&&!uniq.includes(x))uniq.push(x);
-  let pin=(String(a.postcode||'').match(/\d{6}/)||[])[0]||null,pinGuess=false;
-  if(!pin){for(const name of [a.village,a.hamlet,a.town,a.suburb,a.city].filter(Boolean)){pin=await postPin(name,a);if(pin){pinGuess=true;break}}}
-  const far=j.lat!=null&&km(lat,lon,+j.lat,+j.lon)>1;
-  return{area:uniq.join(', '),landmark:poi&&poi!==local&&poi!==town?poi:'',near:far,pin,pinGuess,title:poi||local||town||a.state}}
+  if(!uniq.length)throw new Error('no place');
+  return{area:uniq.join(', '),landmark:!near&&poi&&poi!==local&&poi!==town?poi:'',near,pin,pinGuess,title:(!near&&poi)||local||town||a.state}}
 function placeFor(n){const p=curPlace;if(!p||!path||p.code!==fmt(path))return'';
   const area=(p.near?'near ':'')+(n===10&&p.landmark?p.landmark+', ':'')+p.area;return area+(p.pin?` (PIN ${p.pin})`:'')}
 function showPlace(p){const el=$('place');if(!p){el.hidden=true;return}
   p.full=(p.near?'Near ':'')+(p.landmark?p.landmark+', ':'')+p.area+(p.pin?' · PIN '+p.pin:'');
-  el.innerHTML=`📍 ${esc(p.full)}${p.pinGuess?' <span style="color:var(--mute);font-size:13px">(PIN from India Post, nearest office)</span>':''}<small>Place names © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</small>`;el.hidden=false}
+  el.innerHTML=`📍 ${esc(p.full)}${p.pinGuess?' <span style="color:var(--mute);font-size:13px">(nearest PIN area)</span>':''}<small>Place names © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</small>`;el.hidden=false}
 async function lookupPlace(){
   if(!path||!last)return;const code=fmt(path),n=path.length;
   const [lat,lon]=n===10&&pin?pin:ctr(path[n-1].cell);
   $('place').hidden=false;$('place').innerHTML='<span style="color:var(--mute);font-size:14px">Finding the place name…</span>';
   let p=placeCache[code];
-  if(!p){try{p=await resolvePlace(lat,lon);p.code=code;placeCache[code]=p;const ks=Object.keys(placeCache);if(ks.length>300)delete placeCache[ks[0]];try{localStorage.setItem('digipin-places',JSON.stringify(placeCache))}catch(e){}}
+  if(!p){try{p=await resolvePlace(lat,lon);p.code=code;placeCache[code]=p;const ks=Object.keys(placeCache);if(ks.length>300)delete placeCache[ks[0]];try{localStorage.setItem('digipin-places2',JSON.stringify(placeCache))}catch(e){}}
     catch(e){if(path&&fmt(path)===code){$('place').hidden=true}return}}
   if(!path||fmt(path)!==code)return;
   curPlace=p;showPlace(p);refreshShare();
