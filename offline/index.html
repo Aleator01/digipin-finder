@@ -90,7 +90,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     </div>
     <div class="row samples" id="samples"></div>
     <ol id="ladder"></ol>
-    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Base map: Natural Earth, public domain. Levels 9 and 10 (◆) use the stepped “switch” camera.</p>
+    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Base map: Natural Earth, public domain. Levels 8 to 10 (◆) use the stepped “switch” camera.</p>
   </aside>
 </div>
 <script>
@@ -244,7 +244,7 @@ requestAnimationFrame(frame);
 /* ---------- sound ---------- */
 let AC=null,sound=true;
 function tone(f,d,type='square',g=.04,f2){if(!sound||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+d)}
-function whoosh(up){if(!sound||!AC)return;const t=AC.currentTime,n=AC.sampleRate*.35,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=buf;f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(up?300:2400,t);f.frequency.exponentialRampToValueAtTime(up?2400:250,t+.3);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+.33);s.connect(f).connect(g).connect(AC.destination);s.start(t)}
+function whoosh(up){if(!sound||!AC)return;const t=AC.currentTime,n=Math.floor(AC.sampleRate*.6),buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=buf;f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(up?300:2400,t);f.frequency.exponentialRampToValueAtTime(up?2400:250,t+.55);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.28,t+.25);g.gain.exponentialRampToValueAtTime(.0001,t+.58);s.connect(f).connect(g).connect(AC.destination);s.start(t)}
 const tick=k=>tone(900+k*25,.035,'square',.03);
 const thunk=()=>{tone(180,.16,'sine',.25,70);tone(1320,.08,'triangle',.05)};
 
@@ -252,7 +252,7 @@ const thunk=()=>{tone(180,.16,'sine',.25,70);tone(1320,.08,'triangle',.05)};
 let RUN=0,SP=reduce?.25:1;
 const raf=()=>new Promise(r=>requestAnimationFrame(r));
 async function wait(ms,id){const end=performance.now()+ms*SP;while(performance.now()<end){await raf();if(id!==RUN)throw 0}}
-const ease={io:t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,out:t=>1-(1-t)**4,expo:t=>t>=1?1:1-2**(-10*t)};
+const ease={sine:t=>-(Math.cos(Math.PI*t)-1)/2,io:t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,out:t=>1-(1-t)**4,expo:t=>t>=1?1:1-2**(-10*t)};
 async function fly(to,ms,id,e=ease.io){
   const a={...cam},la=Math.log(a.s),lb=Math.log(to.s),t0=performance.now(),dur=Math.max(1,ms*SP);
   for(;;){
@@ -269,7 +269,7 @@ async function tween(fn,ms,id,e=ease.io){const t0=performance.now(),dur=Math.max
 const code=$('code'),ladder=$('ladder');
 code.innerHTML=Array.from({length:10},(_,i)=>'<span>·</span>'+(i===2||i===5?'<i>-</i>':'')).join('');
 const slots=[...code.querySelectorAll('span')];
-ladder.innerHTML=SIZE.map((s,i)=>`<li class="${i>7?'gta':''}"><span>Level ${i+1}</span><em>≈ ${s}</em><b></b></li>`).join('');
+ladder.innerHTML=SIZE.map((s,i)=>`<li class="${i>6?'gta':''}"><span>Level ${i+1}</span><em>≈ ${s}</em><b></b></li>`).join('');
 const rungs=[...ladder.children];
 $('samples').innerHTML=SAMPLES.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
 function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.className=r.className.replace(/\bon\b/,'');r.querySelector('b').textContent=''})}
@@ -292,10 +292,11 @@ async function lockCell(l,id){
   await tween(k=>lockFx.t=k*560,420,id,t=>t);lockFx=null;locked=l+1;
 }
 async function snap(to,id,up){
-  whoosh(up);fx.blur=5;
-  await fly(to,170,id,ease.expo);
-  fx.blur=0;shake.a=reduce?0:14;tone(90,.2,'sine',.3,45);
-  await wait(230,id);
+  whoosh(up);
+  const t0=performance.now();const pr=fly(to,560,id,ease.sine);
+  while(true){const t=(performance.now()-t0)/(560*SP);if(t>=1||!running)break;fx.blur=reduce?0:1.6*Math.sin(Math.PI*Math.min(1,t))**2;await raf();if(id!==RUN)break}
+  await pr;fx.blur=0;tone(110,.35,'sine',.28,40);
+  await wait(260,id);
 }
 function mid(a,b,k){return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,s:Math.exp(Math.log(a.s)+(Math.log(b.s)-Math.log(a.s))*k)}}
 
@@ -309,7 +310,7 @@ async function run(lat,lon){
   try{
     const home=fit(B,.94);
     if(Math.abs(Math.log(cam.s/home.s))>.05||Math.abs(cam.x-home.x)>1||Math.abs(cam.y-home.y)>1)await fly(home,700,id);
-    for(let l=0;l<8;l++){
+    for(let l=0;l<7;l++){
       setRung(l);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
       await slot(l,id);await lockCell(l,id);
       prevB=path[l].parent;
@@ -317,23 +318,17 @@ async function run(lat,lon){
       gridB=path[l].cell;await tween(k=>gridA=k,220,id);
       await wait(60,id);
     }
-    /* levels 9 and 10: stepped "character switch" camera */
-    status('Switching camera for the last two levels…');
-    fx.gray=reduce?0:.9;$('vig').style.opacity=1;hud('SWITCH');
-    const v8=fit(path[7].cell);
-    await snap(fit(path[4].cell),id,true);
-    await snap(fit(path[1].cell),id,true);
-    await wait(250,id);
-    for(const l of [3,5,6])await snap(fit(path[l].cell),id,false);
-    await snap(v8,id,false);
-    for(let l=8;l<10;l++){
+    status('Switching camera…');
+    fx.gray=reduce?0:.85;$('vig').style.opacity=1;hud('SWITCH');
+    for(const i of [5,4,3])await snap(fit(path[i].cell),id,true);
+    await wait(420,id);
+    for(const i of [4,5,6])await snap(fit(path[i].cell),id,false);
+    for(let l=7;l<10;l++){
       setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
       brackets={b:path[l].cell,k:2.4};tone(1500,.05,'square',.04);
-      await tween(k=>brackets.k=2.4-1.4*k,320,id,ease.out);
+      await tween(k=>brackets.k=2.4-1.4*k,360,id,ease.out);
       await lockCell(l,id);brackets=null;prevB=path[l].parent;
-      const from={...cam},to=fit(path[l].cell,l===9?.55:.86);
-      await snap(mid(from,to,.5),id,false);
-      await snap(to,id,false);
+      await snap(fit(path[l].cell,l===9?.55:.86),id,false);
       gridB=path[l].cell;gridA=l===9?0:1;
     }
     $('vig').style.opacity=0;hud('');fx.gray=0;
