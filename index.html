@@ -19,7 +19,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .app{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100vh;min-height:600px}
 .fig{position:relative;overflow:hidden;background:#aad3df}
 #map{position:absolute;inset:0}
-#map .maplibregl-canvas{transition:filter .35s}
 #ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .vig{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;z-index:3;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.5) 100%)}
 .flash{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:4}
@@ -210,11 +209,12 @@ function draw(){
   }
 }
 map.on('render',draw);
-const fx={gray:0,blur:0};
+const fx={gray:0,blur:0,bright:1};
 (function loop(){
   for(const r of light)for(let c=0;c<4;c++)r[c]*=.88;
-  const f=fx.gray||fx.blur>.05?`grayscale(${fx.gray}) contrast(${1+fx.gray*.12}) blur(${fx.blur.toFixed(2)}px)`:'';
+  const f=fx.gray||fx.blur>.05||fx.bright>1.01?`sepia(${fx.gray}) saturate(${1+fx.gray*.6}) hue-rotate(${fx.gray*20}deg) brightness(${(fx.bright+fx.gray*.08).toFixed(3)}) blur(${fx.blur.toFixed(2)}px)`:'';
   const cv=map.getCanvas();if(cv.style.filter!==f)cv.style.filter=f;
+  const of=fx.blur>.05?`blur(${(fx.blur*.6).toFixed(2)}px)`:'';if(ov.style.filter!==of)ov.style.filter=of;
   map.triggerRepaint();requestAnimationFrame(loop);
 })();
 
@@ -246,6 +246,13 @@ async function fly(to,ms,id,e=ease.io,blur=0){
 }
 async function tween(fn,ms,id,e=ease.io){const t0=performance.now(),dur=Math.max(1,ms*SP);for(;;){await raf();if(id!==RUN)throw 0;const t=Math.min(1,(performance.now()-t0)/dur);fn(e(t));if(t>=1)return}}
 
+/* GTA V style switch cut: the camera jumps straight in to the next level, overshot, blurred and blown out,
+   then settles back into focus and creeps in slowly while it holds */
+async function cut(to,id){
+  whoosh(false,.3);boom();
+  await tween(k=>{map.jumpTo({center:[to.lng,to.lat],zoom:to.z+.45*(1-k)});fx.blur=reduce?0:9*(1-k);fx.bright=1+.75*(1-k)},480,id,ease.out);
+  await tween(k=>map.jumpTo({center:[to.lng,to.lat],zoom:to.z+.08*k}),650,id,t=>t);
+}
 /* ---------- panel ---------- */
 const code=$('code'),ladder=$('ladder');
 code.innerHTML=Array.from({length:10},(_,i)=>'<span>·</span>'+(i===2||i===5?'<i>-</i>':'')).join('');
@@ -291,7 +298,7 @@ async function run(lat,lon){
   const id=++RUN;running=true;interact(false);
   if(!AC&&sound){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if(AC&&AC.state==='suspended')AC.resume();
-  path=encode(lat,lon);pin=[lat,lon];locked=0;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;pinDrop=0;
+  path=encode(lat,lon);pin=[lat,lon];locked=0;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
   resetPanel();$('copy').disabled=true;$('replay').disabled=false;$('hint').style.opacity=0;hud('');$('vig').style.opacity=0;
   status(`Spinning for <b>${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E</b>…`);
   try{
@@ -306,15 +313,16 @@ async function run(lat,lon){
       await wait(60,id);
     }
     /* levels 8 to 10: the switch camera pushes in, in short eased steps */
-    status('Switching camera…');
-    fx.gray=reduce?0:.85;$('vig').style.opacity=1;hud('SWITCH');
+    /* levels 8 to 10: GTA V style switch. One cut per level: 8, then 9, then 10 */
+    status('Switching camera…');$('vig').style.opacity=1;hud('SWITCH');
+    if(!reduce)await tween(k=>fx.gray=.8*k,300,id);
     for(let l=SWITCH;l<10;l++){
       setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
       brackets={b:path[l].cell,k:2.4};tone(1500,.05,'square',.04);
       await tween(k=>brackets.k=2.4-1.4*k,360,id,ease.out);
       await lockCell(l,id);brackets=null;prevB=path[l].parent;
-      await push(fit(path[l].cell,l===9?.55:.86),id);
       gridB=path[l].cell;gridA=l===9?0:1;
+      await cut(fit(path[l].cell,l===9?.55:.86),id);
     }
     $('vig').style.opacity=0;hud('');fx.gray=0;
     $('flash').style.transition='none';$('flash').style.opacity=.8;await raf();

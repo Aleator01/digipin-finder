@@ -169,7 +169,7 @@ function rings(list,v,fill,stroke,lw){
 /* ---------- animation state ---------- */
 let path=null,pin=null,locked=0,gridB=B,prevB=null,gridA=1,hover=null,lockFx=null,brackets=null,pinDrop=0,running=false;
 const light=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
-const fx={gray:0,blur:0};
+const fx={gray:0,blur:0,bright:1};
 
 function drawGrid(b,alpha,labels){
   const [x0,y0]=P(b.minLon,b.maxLat),[x1,y1]=P(b.maxLon,b.minLat);
@@ -196,7 +196,7 @@ function sub(b,al){const [x0,y0]=P(b.minLon,b.maxLat),[x1,y1]=P(b.maxLon,b.minLa
 function frame(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   if(shake.a>.1){shake.x=(Math.random()-.5)*shake.a;shake.y=(Math.random()-.5)*shake.a;shake.a*=.86}else{shake.x=shake.y=0;shake.a=0}
-  cv.style.filter=fx.gray||fx.blur?`grayscale(${fx.gray}) contrast(${1+fx.gray*.15}) blur(${fx.blur}px)`:'';
+  cv.style.filter=fx.gray||fx.blur>.05||fx.bright>1.01?`sepia(${fx.gray}) saturate(${1+fx.gray*.6}) hue-rotate(${fx.gray*20}deg) brightness(${(fx.bright+fx.gray*.08).toFixed(3)}) blur(${fx.blur.toFixed(2)}px)`:'';
   ctx.fillStyle=pal.sea;ctx.fillRect(0,0,W,H);
   const a=U(-W*.1,H*1.1),b=U(W*1.1,-H*.1),v=[a[0],a[1],b[0],b[1]];
   if(geo){
@@ -265,6 +265,13 @@ async function fly(to,ms,id,e=ease.io){
 }
 async function tween(fn,ms,id,e=ease.io){const t0=performance.now(),dur=Math.max(1,ms*SP);for(;;){await raf();if(id!==RUN)throw 0;const t=Math.min(1,(performance.now()-t0)/dur);fn(e(t));if(t>=1)return}}
 
+/* GTA V style switch cut: the camera jumps straight in to the next level, overshot, blurred and blown out,
+   then settles back into focus and creeps in slowly while it holds */
+async function cut(to,id){
+  whoosh(false,.3);tone(110,.35,'sine',.28,40);
+  await tween(k=>{cam.x=to.x;cam.y=to.y;cam.s=to.s*2**(.45*(1-k));fx.blur=reduce?0:9*(1-k);fx.bright=1+.75*(1-k)},480,id,ease.out);
+  await tween(k=>cam.s=to.s*2**(.08*k),650,id,t=>t);
+}
 /* ---------- panel ---------- */
 const code=$('code'),ladder=$('ladder');
 code.innerHTML=Array.from({length:10},(_,i)=>'<span>·</span>'+(i===2||i===5?'<i>-</i>':'')).join('');
@@ -306,7 +313,7 @@ async function run(lat,lon){
   const id=++RUN;running=true;
   if(!AC&&sound){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if(AC&&AC.state==='suspended')AC.resume();
-  path=encode(lat,lon);pin=[lat,lon];locked=0;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;pinDrop=0;
+  path=encode(lat,lon);pin=[lat,lon];locked=0;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
   resetPanel();$('copy').disabled=true;$('replay').disabled=false;$('hint').style.opacity=0;hud('');$('vig').style.opacity=0;
   status(`Spinning for <b>${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E</b>…`);
   try{
@@ -320,15 +327,16 @@ async function run(lat,lon){
       gridB=path[l].cell;await tween(k=>gridA=k,220,id);
       await wait(60,id);
     }
-    status('Switching camera…');
-    fx.gray=reduce?0:.85;$('vig').style.opacity=1;hud('SWITCH');
+    /* levels 8 to 10: GTA V style switch. One cut per level: 8, then 9, then 10 */
+    status('Switching camera…');$('vig').style.opacity=1;hud('SWITCH');
+    if(!reduce)await tween(k=>fx.gray=.8*k,300,id);
     for(let l=7;l<10;l++){
       setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
       brackets={b:path[l].cell,k:2.4};tone(1500,.05,'square',.04);
       await tween(k=>brackets.k=2.4-1.4*k,360,id,ease.out);
       await lockCell(l,id);brackets=null;prevB=path[l].parent;
-      await push(fit(path[l].cell,l===9?.55:.86),id);
       gridB=path[l].cell;gridA=l===9?0:1;
+      await cut(fit(path[l].cell,l===9?.55:.86),id);
     }
     $('vig').style.opacity=0;hud('');fx.gray=0;
     $('flash').style.transition='none';$('flash').style.opacity=.85;await raf();
