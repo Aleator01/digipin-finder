@@ -38,7 +38,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .bm .go{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:4px 12px}
 .bm .go b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bm .go small{font:12px 'Chakra Petch',monospace;color:var(--mute)}
-.bm .ren,.bm .del{padding:0;width:44px;flex:0 0 44px}
+.bm .ren,.bm .del,.bm .sv{padding:0;width:44px;flex:0 0 44px}
 .bm input{flex:1;min-width:0}
 
 .hud{position:absolute;right:16px;top:16px;z-index:5;font:700 15px 'Chakra Petch',monospace;color:#fff;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -104,7 +104,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     <div class="flash" id="flash"></div>
     <div class="hint" id="hint">Loading the map…</div>
     <div class="hud" id="hud"></div>
-    <div class="runbar" id="runbar" hidden><button id="stop" aria-label="Stop the animation">■ Stop</button><button id="skip" aria-label="Skip to the result">Skip ▸▸</button></div>
+    <div class="runbar" id="runbar" hidden><button id="stop" aria-label="Stop the animation">■ Stop</button><button id="skip" aria-label="Skip to the result">Skip ▸▸</button><button id="clear2" aria-label="Stop and clear the marker">✕ Clear</button></div>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" aria-label="Use my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button></div>
     <div class="layers"><button id="lyMap" aria-pressed="true">Map</button><button id="lySat" aria-pressed="false" title="Esri satellite imagery">Satellite</button></div>
     <div class="read" id="read">—</div>
@@ -119,6 +119,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     <div class="row">
       <button class="pri" id="copy" disabled>Copy DIGIPIN</button>
       <button id="replay" disabled>Replay</button>
+      <button id="clear" disabled>Clear marker</button>
       <button id="home">Show all India</button>
       <button id="loc2">Use my location</button>
     </div>
@@ -137,6 +138,10 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
       <span class="small">Saved places (kept in this browser)</span>
       <form id="bmf"><input id="bmName" placeholder="Name this place" maxlength="40" autocomplete="off" aria-label="Name for the saved place"><button type="submit" id="bmSave" disabled>Save</button></form>
       <ul class="bm" id="bmList"></ul>
+    </div>
+    <div class="share" id="recent">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="small">Recent (last 20)</span><button id="histClear" style="min-height:32px;padding:0 10px;font-size:13px">Clear history</button></div>
+      <ul class="bm" id="histList"></ul>
     </div>
     <div class="row">
       <button id="fast" aria-pressed="false">Fast mode</button>
@@ -436,10 +441,10 @@ let last=null;
 function finish(){
   running=false;interact(true);setRung(-1);locked=path.length;$('runbar').hidden=true;$('bmSave').disabled=false;
   status(`${doneMsg()}${acc?accNote(acc):''}`);
-  $('copy').disabled=false;afterDone();
+  $('copy').disabled=false;$('clear').disabled=false;afterDone();histAdd();
 }
 async function run(lat,lon,n=10){
-  const id=++RUN;running=true;interact(false);$('runbar').hidden=false;
+  const id=++RUN;running=true;$('clear').disabled=false;interact(false);$('runbar').hidden=false;
   if(!AC&&sound){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if(AC&&AC.state==='suspended')AC.resume();
   swDecode();swStop();camFx=null;
@@ -638,6 +643,27 @@ $('bmList').addEventListener('click',e=>{const t=e.target.closest('button');if(!
     inp.addEventListener('keydown',k=>{if(k.key==='Enter')commit(true);if(k.key==='Escape'){k.stopPropagation();commit(false)}});
     li.querySelector('.ok').addEventListener('mousedown',k=>{k.preventDefault();commit(true)});inp.addEventListener('blur',()=>commit(true))}});
 bmRender();
+/* ---------- clear marker, recent history ---------- */
+const status0=$('status').innerHTML;
+function clearMarker(){
+  ++RUN;swStop(true);swQuiet=false;running=false;interact(true);camFx=null;hl=null;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
+  path=null;pin=null;locked=0;gridB=B;prevB=null;gridA=1;
+  $('vig').style.opacity=0;hud('');resetPanel();setRung(-1);$('runbar').hidden=true;
+  $('copy').disabled=$('clear').disabled=$('bmSave').disabled=true;$('share').disabled=$('copyCode').disabled=$('copyText').disabled=true;
+  $('shareTxt').textContent='Find a DIGIPIN first, then share it here.';$('shareNote').textContent='';status(status0);
+}
+$('clear').addEventListener('click',clearMarker);$('clear2').addEventListener('click',clearMarker);
+let hist=[];try{hist=JSON.parse(localStorage.getItem('digipin-history')||'[]');if(!Array.isArray(hist))hist=[]}catch(e){hist=[]}
+const histStore=()=>{try{localStorage.setItem('digipin-history',JSON.stringify(hist))}catch(e){}};
+const when=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
+function histRender(){$('histClear').hidden=!hist.length;$('histList').innerHTML=hist.length?hist.map((h,i)=>`<li><button class="go" data-i="${i}" title="Go to ${esc(h.code)}"><b>${esc(h.code)}</b><small>${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} · ${when(h.t)}</small></button><button class="sv" data-i="${i}" aria-label="Save ${esc(h.code)} to saved places" title="Save to saved places">☆</button></li>`).join(''):'<li class="none">Codes you find show up here.</li>'}
+function histAdd(){if(!path||!last)return;const code=fmt(path);hist=hist.filter(h=>h.code!==code);
+  hist.unshift({code,lat:last[0],lon:last[1],n:last[2],t:Date.now()});hist=hist.slice(0,20);histStore();histRender()}
+$('histList').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const h=hist[+t.dataset.i];if(!h)return;
+  if(t.classList.contains('go'))pick(h.lat,h.lon,null,h.n);
+  else if(t.classList.contains('sv')){if(!bms.some(b=>b.code===h.code))bms.unshift({name:h.code,code:h.code,lat:h.lat,lon:h.lon,n:h.n});bmStore();bmRender();t.textContent='★';t.title='Saved'}});
+$('histClear').addEventListener('click',()=>{hist=[];histStore();histRender()});
+histRender();
 function stopRun(){if(!running)return;++RUN;swStop(true);swQuiet=false;running=false;interact(true);camFx=null;hl=null;fx.gray=fx.blur=0;fx.bright=1;brackets=lockFx=null;
   $('vig').style.opacity=0;hud('');setRung(-1);$('runbar').hidden=true;status('Stopped. Click another spot, or press Replay to run it again.')}
 $('stop').addEventListener('click',stopRun);
