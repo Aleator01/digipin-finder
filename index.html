@@ -45,6 +45,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .hud{position:absolute;right:16px;top:16px;z-index:5;font:700 15px 'Chakra Petch',monospace;color:#fff;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
 .layers{position:absolute;right:16px;bottom:34px;z-index:5;display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.15)}
 .layers button{border:0;border-radius:0;min-height:40px}
+.locbtn{position:absolute;right:16px;bottom:88px;z-index:5;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.18);color:#1a73e8}
 .zoom{position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.15)}
 .zoom button{border:0;border-radius:0;width:44px;height:44px;padding:0;font:600 22px/1 Inter,sans-serif;display:grid;place-items:center}
 .zoom button+button{border-top:1px solid var(--line)}
@@ -88,16 +89,15 @@ ol li em{font-style:normal;text-align:right;white-space:nowrap}
 ol li b{font:700 17px 'Chakra Petch';color:var(--red);text-align:center}
 ol li.on{color:var(--ink);background:light-dark(#fff3cf,#2a2614)}
 ol li.gta em::after{content:" ◆";color:var(--red)}
-/* each level row is a small drum: it rolls forward to show its character when the zoom reaches that level */
-#ladder li{display:block;padding:0;perspective:600px;background:none}
-#ladder .drum{position:relative;height:30px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.25,.5,1);transform:translateZ(-15px)}
-#ladder li.rolled .drum{transform:translateZ(-15px) rotateX(90deg)}
-#ladder .face{position:absolute;inset:0;display:grid;grid-template-columns:4.2em 1fr 2em;gap:8px;align-items:center;padding:0 2px;background:var(--bg);backface-visibility:hidden}
-#ladder .f0{transform:translateZ(15px)}
-#ladder .f1{transform:rotateX(-90deg) translateZ(15px);color:var(--ink)}
-#ladder li.rolled .f0,#ladder li:not(.rolled) .f1{box-shadow:inset 0 10px 10px -8px rgba(0,0,0,.25),inset 0 -10px 10px -8px rgba(0,0,0,.25)}
-#ladder li.on .face{background:light-dark(#fff3cf,#2a2614);color:var(--ink)}
-#ladder li.gta em::after{content:" ◆";color:var(--red)}
+/* level list: one line at a time, printed round a 10-sided drum that rolls to the current level */
+.drumwin{position:relative;height:52px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--card);perspective:700px}
+.drumwin::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0) 28%,rgba(0,0,0,0) 72%,rgba(0,0,0,.18))}
+#ladder{position:absolute;left:0;right:0;top:50%;height:0;border:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.15,.45,1)}
+#ladder li{position:absolute;left:0;right:0;top:-26px;height:52px;display:grid;grid-template-columns:auto 1fr 1.4em;gap:10px;align-items:center;padding:0 16px;border:0;background:var(--card);color:var(--ink);font-size:20px;backface-visibility:hidden}
+#ladder li span{font-weight:600}
+#ladder li em{font-size:16px;color:var(--mute)}
+#ladder li b{font-size:28px}
+#ladder li.on{background:light-dark(#fff3cf,#2a2614)}
 .chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 .chk input{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 18px;accent-color:var(--red)}
 
@@ -138,7 +138,8 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     <div class="hint" id="hint">Loading the map…</div>
     <div class="hud" id="hud"></div>
     <div class="runbar" id="runbar" hidden><button id="stop" aria-label="Stop the animation">■ Stop</button><button id="skip" aria-label="Skip to the result">Skip ▸▸</button><button id="replay2" aria-label="Replay the animation" hidden>↻ Replay</button><button id="clear2" aria-label="Clear the marker">✕ Clear marker</button></div>
-    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" aria-label="Use my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button></div>
+    <button class="locbtn" id="loc" aria-label="Show my current location" title="Show my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
     <div class="layers"><button id="lyMap" aria-pressed="true">Map</button><button id="lySat" aria-pressed="false" title="Esri satellite imagery">Satellite</button></div>
     <div class="read" id="read">—</div>
   </div>
@@ -160,7 +161,6 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
       <button id="replay" disabled>Replay</button>
       <button id="clear" disabled>Clear marker</button>
       <button id="home">Show all India</button>
-      <button id="loc2">Use my location</button>
     </div>
     <div>
       <label class="small" for="ll">Or type a latitude, longitude</label>
@@ -171,7 +171,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
       <form id="cf"><input id="ci" placeholder="39J-49L-L8T4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Find</button></form>
     </div>
     <div class="row samples" id="samples"></div>
-    <ol id="ladder"></ol>
+    <div class="drumwin" aria-live="polite"><ol id="ladder"></ol></div>
     <details class="share fold">
       <summary>Share</summary>
       <span class="small">Share with</span>
@@ -471,15 +471,16 @@ function camTick(now){
 }
 function cutNow(to){camFx={to,t:performance.now()};camTick(camFx.t)}
 /* ---------- panel ---------- */
-const code=$('code'),ladder=$('ladder');
+const code=$('code'),ladder=$('ladder'),DRUM_R=Math.round(26/Math.tan(Math.PI/10)); /* 10 faces 52 px tall */
 code.innerHTML=Array.from({length:10},(_,i)=>'<span>·</span>'+(i===2||i===5?'<i>-</i>':'')).join('');
 const slots=[...code.querySelectorAll('span')];
-ladder.innerHTML=SIZE.map((s,i)=>{const t=`<span>Level ${i+1}</span><em>≈ ${s}</em>`;return`<li class="${i>=SWITCH&&i<SWITCH+GTA_N?'gta':''}"><div class="drum"><div class="face f0">${t}<b></b></div><div class="face f1">${t}<b></b></div></div></li>`}).join('');
+ladder.innerHTML=SIZE.map((s,i)=>`<li class="${i>=SWITCH&&i<SWITCH+GTA_N?'gta':''}" style="transform:rotateX(${-36*i}deg) translateZ(${DRUM_R}px)"><span>Level ${i+1}</span><em>≈ ${s}</em><b></b></li>`).join('');
+function drumTo(l){ladder.style.transform=`translateZ(${-DRUM_R}px) rotateX(${36*l}deg)`}drumTo(0);
 const rungs=[...ladder.children];
 $('samples').innerHTML=SAMPLES.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
-function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.classList.remove('on');r.classList.remove('rolled')})}
-const setRung=l=>rungs.forEach((r,i)=>r.classList.toggle('on',i===l));
-function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';rungs[l].querySelector('.f1 b').textContent=path[l].sym;rungs[l].classList.add('rolled')}
+function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.classList.remove('on');r.querySelector('b').textContent=''});drumTo(0)}
+const setRung=l=>{rungs.forEach((r,i)=>r.classList.toggle('on',i===l));if(l>=0)drumTo(l)};
+function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';rungs[l].querySelector('b').textContent=path[l].sym}
 const status=h=>$('status').innerHTML=h;
 const hud=t=>{$('hud').textContent=t||'';$('hud').style.opacity=t?1:0};
 
@@ -683,7 +684,7 @@ function locate(){
     e=>status(e.code===1?'Location access was blocked. Allow location for this page in your browser settings, then try again.':'Could not get your location. Try again, or type coordinates below.'),
     {enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
-$('loc').onclick=locate;$('loc2').onclick=locate;
+$('loc').onclick=locate;
 var showLabels=true;try{showLabels=localStorage.getItem('digipin-labels')!=='off'}catch(e){}
 $('lblChk').checked=showLabels;$('lblChk').addEventListener('change',e=>{showLabels=e.target.checked;try{localStorage.setItem('digipin-labels',showLabels?'on':'off')}catch(e){}});
 /* ---------- animation style, skip, saved places ---------- */

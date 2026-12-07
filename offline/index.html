@@ -82,16 +82,15 @@ ol li em{font-style:normal;text-align:right;white-space:nowrap}
 ol li b{font:700 17px 'Chakra Petch';color:var(--red);text-align:center}
 ol li.on{color:var(--ink);background:light-dark(#fff3cf,#2a2614)}
 ol li.gta em::after{content:" ◆";color:var(--red)}
-/* each level row is a small drum: it rolls forward to show its character when the zoom reaches that level */
-#ladder li{display:block;padding:0;perspective:600px;background:none}
-#ladder .drum{position:relative;height:30px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.25,.5,1);transform:translateZ(-15px)}
-#ladder li.rolled .drum{transform:translateZ(-15px) rotateX(90deg)}
-#ladder .face{position:absolute;inset:0;display:grid;grid-template-columns:4.2em 1fr 2em;gap:8px;align-items:center;padding:0 2px;background:var(--bg);backface-visibility:hidden}
-#ladder .f0{transform:translateZ(15px)}
-#ladder .f1{transform:rotateX(-90deg) translateZ(15px);color:var(--ink)}
-#ladder li.rolled .f0,#ladder li:not(.rolled) .f1{box-shadow:inset 0 10px 10px -8px rgba(0,0,0,.25),inset 0 -10px 10px -8px rgba(0,0,0,.25)}
-#ladder li.on .face{background:light-dark(#fff3cf,#2a2614);color:var(--ink)}
-#ladder li.gta em::after{content:" ◆";color:var(--red)}
+/* level list: one line at a time, printed round a 10-sided drum that rolls to the current level */
+.drumwin{position:relative;height:52px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--card);perspective:700px}
+.drumwin::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0) 28%,rgba(0,0,0,0) 72%,rgba(0,0,0,.18))}
+#ladder{position:absolute;left:0;right:0;top:50%;height:0;border:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.15,.45,1)}
+#ladder li{position:absolute;left:0;right:0;top:-26px;height:52px;display:grid;grid-template-columns:auto 1fr 1.4em;gap:10px;align-items:center;padding:0 16px;border:0;background:var(--card);color:var(--ink);font-size:20px;backface-visibility:hidden}
+#ladder li span{font-weight:600}
+#ladder li em{font-size:16px;color:var(--mute)}
+#ladder li b{font-size:28px}
+#ladder li.on{background:light-dark(#fff3cf,#2a2614)}
 .chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 .chk input{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 18px;accent-color:var(--red)}
 
@@ -162,7 +161,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
       <form id="cf"><input id="ci" placeholder="39J-49L-L8T4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Find</button></form>
     </div>
     <div class="row samples" id="samples"></div>
-    <ol id="ladder"></ol>
+    <div class="drumwin" aria-live="polite"><ol id="ladder"></ol></div>
     <details class="share fold">
       <summary>Share</summary>
       <span class="small">Share with</span>
@@ -467,15 +466,16 @@ function camTick(now){
 }
 function cutNow(to){camFx={to,t:performance.now()};camTick(camFx.t)}
 /* ---------- panel ---------- */
-const code=$('code'),ladder=$('ladder');
+const code=$('code'),ladder=$('ladder'),DRUM_R=Math.round(26/Math.tan(Math.PI/10)); /* 10 faces 52 px tall */
 code.innerHTML=Array.from({length:10},(_,i)=>'<span>·</span>'+(i===2||i===5?'<i>-</i>':'')).join('');
 const slots=[...code.querySelectorAll('span')];
-ladder.innerHTML=SIZE.map((s,i)=>{const t=`<span>Level ${i+1}</span><em>≈ ${s}</em>`;return`<li class="${i>=SWITCH&&i<SWITCH+GTA_N?'gta':''}"><div class="drum"><div class="face f0">${t}<b></b></div><div class="face f1">${t}<b></b></div></div></li>`}).join('');
+ladder.innerHTML=SIZE.map((s,i)=>`<li class="${i>=SWITCH&&i<SWITCH+GTA_N?'gta':''}" style="transform:rotateX(${-36*i}deg) translateZ(${DRUM_R}px)"><span>Level ${i+1}</span><em>≈ ${s}</em><b></b></li>`).join('');
+function drumTo(l){ladder.style.transform=`translateZ(${-DRUM_R}px) rotateX(${36*l}deg)`}drumTo(0);
 const rungs=[...ladder.children];
 $('samples').innerHTML=SAMPLES.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
-function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.className=r.className.replace(/\bon\b/,'');r.classList.remove('rolled')})}
-function setRung(l){rungs.forEach((r,i)=>r.classList.toggle('on',i===l))}
-function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';rungs[l].querySelector('.f1 b').textContent=path[l].sym;rungs[l].classList.add('rolled')}
+function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.className=r.className.replace(/\bon\b/,'');r.querySelector('b').textContent=''});drumTo(0)}
+function setRung(l){rungs.forEach((r,i)=>r.classList.toggle('on',i===l));if(l>=0)drumTo(l)}
+function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';rungs[l].querySelector('b').textContent=path[l].sym}
 const status=h=>$('status').innerHTML=h;
 const hud=t=>{$('hud').textContent=t||'';$('hud').style.opacity=t?1:0};
 
