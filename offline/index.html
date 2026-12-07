@@ -82,40 +82,6 @@ ol li em{font-style:normal;text-align:right;white-space:nowrap}
 ol li b{font:700 17px 'Chakra Petch';color:var(--red);text-align:center}
 ol li.on{color:var(--ink);background:light-dark(#fff3cf,#2a2614)}
 ol li.gta em::after{content:" ◆";color:var(--red)}
-#ladder.meter{display:flex;justify-content:center;gap:3px;border:0;padding:10px 8px 6px;border-radius:12px;margin:0}
-#ladder.meter li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;color:#9a9a9a}
-#ladder.meter li:nth-child(4),#ladder.meter li:nth-child(7){margin-left:8px}
-#ladder.meter li small{font:600 10px/1 Inter,sans-serif}
-#ladder.meter li.gta small::after{content:'◆';color:var(--red);font-size:7px;margin-left:1px;vertical-align:1px}
-#ladder.meter li.on small{color:#ffb800}
-#ladder.meter .cell{width:27px;height:40px;position:relative;overflow:hidden;border-radius:3px}
-#ladder.meter b{display:block;font:700 24px/40px 'Chakra Petch',monospace;text-align:center;width:100%;color:inherit}
-#ladder.meter li.on .cell{outline:2px solid #ffb800;outline-offset:1px}
-/* rolling meter: white number wheels behind a dark bezel */
-.m-roll{background:linear-gradient(#3a3a3a,#1e1e1e);box-shadow:inset 0 2px 8px rgba(0,0,0,.7)}
-.m-roll .cell{background:#f4f2ec}
-.m-roll b{color:#151515;transition:transform .75s cubic-bezier(.25,.9,.25,1)}
-.m-roll b span{display:block;height:40px}
-.m-roll .cell::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 70%,rgba(0,0,0,.55));pointer-events:none}
-/* flip clock: black split cards under a glass cover */
-.m-flip{background:linear-gradient(#e9e9e9,#bdbdbd);box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(0,0,0,.25)}
-.m-flip .cell{background:linear-gradient(#2a2a2a 50%,#1c1c1c 50%);perspective:200px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.5)}
-.m-flip li small{color:#555}
-.m-flip b{color:#f2f2f2;transform-origin:50% 50%}
-.m-flip li:not(.lit) b{color:#555}
-.m-flip .cell::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#000;box-shadow:0 1px 0 rgba(255,255,255,.08)}
-.m-flip li.go b{animation:flipin .5s cubic-bezier(.3,1.4,.6,1)}
-@keyframes flipin{0%{transform:rotateX(-100deg);opacity:.4}100%{transform:rotateX(0);opacity:1}}
-/* nixie tubes: dark glass, orange glowing numerals */
-.m-nixie{background:#0d0b0a;box-shadow:inset 0 2px 10px #000}
-.m-nixie .cell{border-radius:12px 12px 4px 4px;background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.08),rgba(255,255,255,0) 60%),repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),#15110e;border:1px solid rgba(255,255,255,.12)}
-.m-nixie b{color:rgba(255,140,60,.09);font-weight:500}
-.m-nixie li.lit b{color:#ffb070;text-shadow:0 0 4px #ff7a1a,0 0 10px #ff5a00,0 0 18px rgba(255,80,0,.6)}
-.m-nixie li.go b{animation:nixie .6s steps(1)}
-@keyframes nixie{0%{opacity:.2}15%{opacity:1}25%{opacity:.4}40%{opacity:1}55%{opacity:.7}70%,100%{opacity:1}}
-.chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
-.chk input{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 18px;accent-color:var(--red)}
-
 .share{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .share .small{font-size:13px;color:var(--mute)}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -208,15 +174,6 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     </details>
     <details class="share fold" id="settings">
       <summary>Settings</summary>
-      <div>
-        <span class="small" style="font-size:13px;color:var(--mute)">Level display</span>
-        <div class="seg" id="meterSel" role="group" aria-label="Level display">
-          <button data-m="roll" aria-pressed="true">Rolling meter</button>
-          <button data-m="flip" aria-pressed="false">Flip clock</button>
-          <button data-m="nixie" aria-pressed="false">Nixie tubes</button>
-        </div>
-      </div>
-      <label class="chk"><input type="checkbox" id="lblChk" checked> Show labels on the map squares</label>
       <div class="row">
         <button id="fast" aria-pressed="false">Fast mode</button>
         <button id="snd" aria-pressed="true">Sound on</button>
@@ -335,7 +292,7 @@ const fx={gray:0,blur:0,bright:1};
    If the next level's square sits where the label would go, the label moves to the biggest free strip of the
    square beside it; if the next square fills the view, the parent's label is left out. Labels are see-through. */
 function drawChips(){
-  if(!showLabels||!path||running||!locked)return;
+  if(!path||running||!locked)return;
   const R=[];for(let l=0;l<locked;l++){const c=path[l].cell,[x0,y0]=P(c.minLon,c.maxLat),[x1,y1]=P(c.maxLon,c.minLat);R.push({x0,y0,x1,y1})}
   const cut=(a,b)=>{const r={x0:Math.max(a.x0,b.x0),y0:Math.max(a.y0,b.y0),x1:Math.min(a.x1,b.x1),y1:Math.min(a.y1,b.y1)};return r.x1>r.x0&&r.y1>r.y0?r:null};
   const sz=r=>Math.min(r.x1-r.x0,r.y1-r.y0),view={x0:0,y0:0,x1:W-64,y1:H-(innerWidth<=1180?134:60)}; /* keep clear of the zoom buttons and the bars at the bottom */
@@ -499,12 +456,12 @@ function cutNow(to){camFx={to,t:performance.now()};camTick(camFx.t)}
 const code=$('code'),ladder=$('ladder');
 code.innerHTML=Array.from({length:10},(_,i)=>'<span>·</span>'+(i===2||i===5?'<i>-</i>':'')).join('');
 const slots=[...code.querySelectorAll('span')];
-ladder.innerHTML=SIZE.map((s,i)=>`<li class="${i>=SWITCH&&i<SWITCH+GTA_N?'gta':''}" title="Level ${i+1}: cells about ${s} across"><div class="cell"><b></b></div><small>${i+1}</small></li>`).join('');ladder.classList.add('meter');
+ladder.innerHTML=SIZE.map((s,i)=>`<li class="${i>=SWITCH&&i<SWITCH+GTA_N?'gta':''}"><span>Level ${i+1}</span><em>≈ ${s}</em><b></b></li>`).join('');
 const rungs=[...ladder.children];
 $('samples').innerHTML=SAMPLES.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
-function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.className=r.className.replace(/\bon\b/,'')});meterVals.fill('');meterPaint()}
+function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.className=r.className.replace(/\bon\b/,'');r.querySelector('b').textContent=''})}
 function setRung(l){rungs.forEach((r,i)=>r.classList.toggle('on',i===l))}
-function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';meterSet(l,path[l].sym)}
+function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';rungs[l].querySelector('b').textContent=path[l].sym}
 const status=h=>$('status').innerHTML=h;
 const hud=t=>{$('hud').textContent=t||'';$('hud').style.opacity=t?1:0};
 
@@ -707,20 +664,6 @@ $('f').addEventListener('submit',e=>{e.preventDefault();const m=$('ll').value.ma
 $('samples').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=SAMPLES[+b.dataset.i];$('ll').value=`${s[1]}, ${s[2]}`;pick(s[1],s[2])});
 function zoomBy(f){if(running)return;const id=++RUN;fly({x:cam.x,y:cam.y,s:Math.max(5,Math.min(5e7,cam.s*f))},300,id).catch(()=>{})}
 $('zin').onclick=()=>zoomBy(2);$('zout').onclick=()=>zoomBy(.5);
-/* ---------- level display: rolling meter, flip clock or nixie tubes; each cell turns to its character as the zoom reaches its level ---------- */
-const meterVals=Array(10).fill('');var meterMode='roll';
-const reel='<span>·</span>'+SPIRAL.map(c=>`<span>${c}</span>`).join('');
-function meterCell(i,animate){const li=rungs[i],b=li.querySelector('b'),v=meterVals[i];
-  if(meterMode==='roll'){if(!b.dataset.reel){b.innerHTML=reel;b.dataset.reel=1}if(!animate)b.style.transition='none';b.style.transform=`translateY(${-40*(v?SPIRAL.indexOf(v)+1:0)}px)`;if(!animate){b.offsetWidth;b.style.transition=''}}
-  else{delete b.dataset.reel;b.style.transform='';b.textContent=v||(meterMode==='nixie'?'8':'·');li.classList.toggle('lit',!!v);
-    if(animate){li.classList.remove('go');li.offsetWidth;li.classList.add('go')}}}
-function meterSet(i,v){meterVals[i]=v;meterCell(i,true)}
-function meterPaint(){ladder.className='meter m-'+meterMode;for(let i=0;i<10;i++)meterCell(i,false)}
-function setMeter(m){if(!['roll','flip','nixie'].includes(m))m='roll';meterMode=m;[...$('meterSel').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));try{localStorage.setItem('digipin-meter',m)}catch(e){}meterPaint()}
-$('meterSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMeter(b.dataset.m)});
-try{meterMode=localStorage.getItem('digipin-meter')||'roll'}catch(e){}setMeter(meterMode);
-var showLabels=true;try{showLabels=localStorage.getItem('digipin-labels')!=='off'}catch(e){}
-$('lblChk').checked=showLabels;$('lblChk').addEventListener('change',e=>{showLabels=e.target.checked;try{localStorage.setItem('digipin-labels',showLabels?'on':'off')}catch(e){}});
 /* ---------- animation style, skip, saved places ---------- */
 var anim='full';try{anim=localStorage.getItem('digipin-anim')||'full'}catch(e){}
 function setAnim(a){if(!['full','simple','zoomswitch','instant'].includes(a))a='full';anim=a;[...$('anim').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));try{localStorage.setItem('digipin-anim',a)}catch(e){}}
