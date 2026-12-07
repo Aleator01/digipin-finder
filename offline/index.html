@@ -275,26 +275,32 @@ let path=null,pin=null,locked=0,gridB=B,prevB=null,gridA=1,hover=null,lockFx=nul
 const light=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
 const fx={gray:0,blur:0,bright:1};
 
-/* small chips naming each level's square with its DIGIPIN character, so the code can be read off the map.
-   A square bigger than the view gets its chip in a row at the top left; a small square gets its chip just outside its top left corner. */
+/* each level's square is labelled with its DIGIPIN character, centred in the part of the square that is on screen.
+   If the next level's square sits where the label would go, the label moves to the biggest free strip of the
+   square beside it; if the next square fills the view, the parent's label is left out. Labels are see-through. */
 function drawChips(){
   if(!path||running||!locked)return;
-  const row=[],chips=[];
+  const R=[];for(let l=0;l<locked;l++){const c=path[l].cell,[x0,y0]=P(c.minLon,c.maxLat),[x1,y1]=P(c.maxLon,c.minLat);R.push({x0,y0,x1,y1})}
+  const cut=(a,b)=>{const r={x0:Math.max(a.x0,b.x0),y0:Math.max(a.y0,b.y0),x1:Math.min(a.x1,b.x1),y1:Math.min(a.y1,b.y1)};return r.x1>r.x0&&r.y1>r.y0?r:null};
+  const sz=r=>Math.min(r.x1-r.x0,r.y1-r.y0),view={x0:0,y0:0,x1:W-64,y1:H-56}; /* keep clear of the zoom buttons and the bars at the bottom */
+  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   for(let l=0;l<locked;l++){
-    const c=path[l].cell,[x0,y0]=P(c.minLon,c.maxLat),[x1,y1]=P(c.maxLon,c.minLat),w=x1-x0;
-    if(w<14)continue;
-    if(x0<=6&&y0<=6&&x1>=W-6&&y1>=H-6){row.push(l);continue}
-    const sm=w<90;chips.push({l,x:sm?x0-3:Math.max(6,Math.min(W-40,x0+5)),y:sm?y0:Math.max(6,y0+5),left:sm});
+    const r=R[l],v=cut(r,view);if(!v)continue;
+    const ch=l+1<locked?cut(R[l+1],v):null;
+    if(ch&&ch.x0-v.x0<2&&ch.y0-v.y0<2&&v.x1-ch.x1<2&&v.y1-ch.y1<2)continue;
+    let area=v;
+    if(ch){const strips=[{x0:v.x0,y0:v.y0,x1:v.x1,y1:ch.y0},{x0:v.x0,y0:ch.y1,x1:v.x1,y1:v.y1},{x0:v.x0,y0:v.y0,x1:ch.x0,y1:v.y1},{x0:ch.x1,y0:v.y0,x1:v.x1,y1:v.y1}]
+      .filter(s=>s.x1>s.x0&&s.y1>s.y0);area=strips.sort((a,b)=>sz(b)-sz(a))[0];if(!area)continue}
+    let fs=Math.max(16,Math.min(80,sz(r)*.32));fs=Math.min(fs,sz(area)*.75);if(fs<13)continue;
+    const x=(area.x0+area.x1)/2,sym=path[l].sym,lv=String(l+1);
+    /* the last square holds the pin, so its label sits in the lower part, clear of the pin head */
+    const y=l===path.length-1&&pin?area.y0+(area.y1-area.y0)*.74:(area.y0+area.y1)/2;
+    ctx.font=`700 ${fs}px "Chakra Petch",monospace`;const w=ctx.measureText(sym).width;
+    ctx.lineWidth=Math.max(3,fs*.14);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.strokeText(sym,x,y);
+    ctx.fillStyle='rgba(200,16,46,.62)';ctx.fillText(sym,x,y);
+    const fs2=Math.max(9,fs*.3);ctx.font=`600 ${fs2}px Inter,sans-serif`;
+    ctx.lineWidth=3;ctx.strokeText(lv,x+w/2+fs2*.55,y+fs*.28);ctx.fillStyle='rgba(60,60,60,.6)';ctx.fillText(lv,x+w/2+fs2*.55,y+fs*.28);
   }
-  ctx.save();ctx.textBaseline='middle';ctx.textAlign='left';
-  const chip=(l,x,y,above)=>{const sym=path[l].sym,lv=String(l+1);
-    ctx.font='700 14px "Chakra Petch",monospace';const a=ctx.measureText(sym).width;ctx.font='600 9px Inter,sans-serif';const b=ctx.measureText(lv).width;
-    const w=a+b+12,h=20,Y=y;if(above)x=Math.max(2,x-w);
-    ctx.globalAlpha=.92;ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(x,Y,w,h,5);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#c8102e';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.fillStyle='#c8102e';ctx.font='700 14px "Chakra Petch",monospace';ctx.fillText(sym,x+5,Y+h/2+1);
-    ctx.fillStyle='#6b6b6b';ctx.font='600 9px Inter,sans-serif';ctx.fillText(lv,x+7+a,Y+h/2+4);return w};
-  let x=12;for(const l of row)x+=chip(l,x,12,false)+4;
-  for(const k of chips)chip(k.l,k.x,k.y,k.left);
   ctx.restore();
 }
 function drawGrid(b,alpha,labels){
