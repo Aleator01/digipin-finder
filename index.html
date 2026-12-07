@@ -97,6 +97,14 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
 .seg2 button:nth-child(odd){border-left:0}
 .seg2 button:nth-child(n+3){border-top:1px solid var(--line)}
 .seg small{font-size:12px;opacity:.75;margin-top:2px}
+.fold{padding:0}
+.fold:not([open]){display:block}
+.fold>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:'▸';color:var(--mute);transition:transform .2s}
+.fold[open]>summary::after{transform:rotate(90deg)}
+.fold[open]{padding:0 14px 14px}
+.fold[open]>summary{margin:0 -14px}
 .share pre{margin:0;font:13px/1.45 'Chakra Petch',monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:6px;padding:8px 10px;user-select:all}
 #ci{text-transform:uppercase;font-family:'Chakra Petch',monospace}
 .side>*{flex-shrink:0}
@@ -141,63 +149,6 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
       <button id="home">Show all India</button>
       <button id="loc2">Use my location</button>
     </div>
-    <div class="share">
-      <span class="small">Share with</span>
-      <div class="seg" id="prec" role="group" aria-label="Share precision">
-        <button data-n="10" aria-pressed="true">Exact spot<small>≈3.8 m box</small></button>
-        <button data-n="9" aria-pressed="false">Hide last 1<small>≈15 m box</small></button>
-        <button data-n="8" aria-pressed="false">Hide last 2<small>≈60 m box</small></button>
-      </div>
-      <pre id="shareTxt">Find a DIGIPIN first, then share it here.</pre>
-      <div class="row"><button class="pri" id="share" disabled>Share</button><button id="copyCode" disabled>Copy code</button><button id="copyText" disabled>Copy message</button></div>
-      <span class="small" id="shareNote" aria-live="polite"></span>
-    </div>
-    <div class="share" id="saved">
-      <span class="small">Saved places (kept in this browser)</span>
-      <form id="bmf"><input id="bmName" placeholder="Name this place" maxlength="40" autocomplete="off" aria-label="Name for the saved place"><button type="submit" id="bmSave" disabled>Save</button></form>
-      <ul class="bm" id="bmList"></ul>
-    </div>
-    <div class="share" id="recent">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="small">Recent (last 20)</span><button id="histClear" style="min-height:32px;padding:0 10px;font-size:13px">Clear history</button></div>
-      <ul class="bm" id="histList"></ul>
-    </div>
-    <div class="row">
-      <button id="fast" aria-pressed="false">Fast mode</button>
-      <button id="snd" aria-pressed="true">Sound on</button>
-    </div>
-    <div>
-      <span class="small" style="font-size:13px;color:var(--mute)">Animation</span>
-      <div class="seg seg2" id="anim" role="group" aria-label="Animation">
-        <button data-a="full" aria-pressed="true">Full show<small>spin + switch</small></button>
-        <button data-a="simple" aria-pressed="false">Simple zoom<small>straight in</small></button>
-        <button data-a="zoomswitch" aria-pressed="false">Simple zoom + switch<small>zoom, then switch</small></button>
-        <button data-a="instant" aria-pressed="false">Instant<small>no animation</small></button>
-      </div>
-    </div>
-    <div>
-      <span class="small" style="font-size:13px;color:var(--mute)">Map provider</span>
-      <div class="seg" id="prov" role="group" aria-label="Map provider" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-        <button data-p="ofm" aria-pressed="true">OpenFreeMap<small>default</small></button>
-        <button data-p="vt" aria-pressed="false">VersaTiles<small>no satellite</small></button>
-      </div>
-      <p class="small" id="provNote" style="font-size:12px;color:var(--mute);margin:6px 0 0" hidden>OpenFreeMap didn't respond, so the map switched to VersaTiles.</p>
-    </div>
-    <div>
-      <span class="small" style="font-size:13px;color:var(--mute)">Map pointer</span>
-      <div class="seg" id="cur" role="group" aria-label="Map pointer">
-        <button data-c="crosshair" aria-pressed="true">Crosshair</button>
-        <button data-c="pointer" aria-pressed="false">Hand</button>
-        <button data-c="default" aria-pressed="false">Arrow</button>
-      </div>
-    </div>
-    <div>
-      <span class="small" style="font-size:13px;color:var(--mute)">Theme</span>
-      <div class="seg" id="thm" role="group" aria-label="Theme">
-        <button data-t="light">Light</button>
-        <button data-t="dark">Dark</button>
-        <button data-t="auto">Match device</button>
-      </div>
-    </div>
     <div>
       <label class="small" for="ll">Or type a latitude, longitude</label>
       <form id="f"><input id="ll" placeholder="28.622788, 77.213033" autocomplete="off"><button type="submit">Go</button></form>
@@ -208,6 +159,68 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     </div>
     <div class="row samples" id="samples"></div>
     <ol id="ladder"></ol>
+    <details class="share fold">
+      <summary>Share</summary>
+      <span class="small">Share with</span>
+      <div class="seg" id="prec" role="group" aria-label="Share precision">
+        <button data-n="10" aria-pressed="true">Exact spot<small>≈3.8 m box</small></button>
+        <button data-n="9" aria-pressed="false">Hide last 1<small>≈15 m box</small></button>
+        <button data-n="8" aria-pressed="false">Hide last 2<small>≈60 m box</small></button>
+      </div>
+      <pre id="shareTxt">Find a DIGIPIN first, then share it here.</pre>
+      <div class="row"><button class="pri" id="share" disabled>Share</button><button id="copyCode" disabled>Copy code</button><button id="copyText" disabled>Copy message</button></div>
+      <span class="small" id="shareNote" aria-live="polite"></span>
+    </details>
+    <div class="share" id="saved">
+      <span class="small">Saved places (kept in this browser)</span>
+      <form id="bmf"><input id="bmName" placeholder="Name this place" maxlength="40" autocomplete="off" aria-label="Name for the saved place"><button type="submit" id="bmSave" disabled>Save</button></form>
+      <ul class="bm" id="bmList"></ul>
+    </div>
+    <details class="share fold" id="recent">
+      <summary>Recent history</summary>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="small">Recent (last 20)</span><button id="histClear" style="min-height:32px;padding:0 10px;font-size:13px">Clear history</button></div>
+      <ul class="bm" id="histList"></ul>
+    </details>
+    <details class="share fold" id="settings">
+      <summary>Settings</summary>
+      <div class="row">
+        <button id="fast" aria-pressed="false">Fast mode</button>
+        <button id="snd" aria-pressed="true">Sound on</button>
+      </div>
+      <div>
+        <span class="small" style="font-size:13px;color:var(--mute)">Animation</span>
+        <div class="seg seg2" id="anim" role="group" aria-label="Animation">
+          <button data-a="full" aria-pressed="true">Full show<small>spin + switch</small></button>
+          <button data-a="simple" aria-pressed="false">Simple zoom<small>straight in</small></button>
+          <button data-a="zoomswitch" aria-pressed="false">Simple zoom + switch<small>zoom, then switch</small></button>
+          <button data-a="instant" aria-pressed="false">Instant<small>no animation</small></button>
+        </div>
+      </div>
+      <div>
+        <span class="small" style="font-size:13px;color:var(--mute)">Map provider</span>
+        <div class="seg" id="prov" role="group" aria-label="Map provider" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <button data-p="ofm" aria-pressed="true">OpenFreeMap<small>default</small></button>
+          <button data-p="vt" aria-pressed="false">VersaTiles<small>no satellite</small></button>
+        </div>
+        <p class="small" id="provNote" style="font-size:12px;color:var(--mute);margin:6px 0 0" hidden>OpenFreeMap didn't respond, so the map switched to VersaTiles.</p>
+      </div>
+      <div>
+        <span class="small" style="font-size:13px;color:var(--mute)">Map pointer</span>
+        <div class="seg" id="cur" role="group" aria-label="Map pointer">
+          <button data-c="crosshair" aria-pressed="true">Crosshair</button>
+          <button data-c="pointer" aria-pressed="false">Hand</button>
+          <button data-c="default" aria-pressed="false">Arrow</button>
+        </div>
+      </div>
+      <div>
+        <span class="small" style="font-size:13px;color:var(--mute)">Theme</span>
+        <div class="seg" id="thm" role="group" aria-label="Theme">
+          <button data-t="light">Light</button>
+          <button data-t="dark">Dark</button>
+          <button data-t="auto">Match device</button>
+        </div>
+      </div>
+    </details>
     <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Street map: OpenFreeMap, © OpenStreetMap contributors. Satellite © Esri, Maxar, Earthstar Geographics. Levels 5 to 8 (◆) use the GTA-style switch camera with its sound; levels 9 and 10 glide in smoothly.</p>
   </aside>
 </div>
