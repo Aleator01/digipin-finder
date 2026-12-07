@@ -77,7 +77,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
   <aside class="side">
     <div>
       <h1>DIGIPIN <b>finder</b></h1>
-      <p class="lede">Click any spot in India. The 4×4 grid spins like a slot machine, level after level, then the camera drops in steps down to a 3.8 m square.</p>
+      <p class="lede">Click any spot in India. The 4×4 grid spins like a slot machine, level after level, then the camera pushes in, step by step, down to a 3.8 m square.</p>
     </div>
     <div class="code" id="code" aria-live="polite"></div>
     <p class="status" id="status">Scroll to zoom, drag to pan, click to pick a spot.</p>
@@ -96,7 +96,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     </div>
     <div class="row samples" id="samples"></div>
     <ol id="ladder"></ol>
-    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Street tiles © OpenStreetMap contributors © CARTO. Satellite © Esri, Maxar, Earthstar Geographics. Levels 8 to 10 (◆) use the stepped “switch” camera.</p>
+    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Street tiles © OpenStreetMap contributors © CARTO. Satellite © Esri, Maxar, Earthstar Geographics. Levels 8 to 10 (◆) zoom in with a stepped “switch” camera.</p>
   </aside>
 </div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -274,10 +274,18 @@ async function lockCell(l,id){
 }
 /* one "switch" camera step: a smooth eased glide, a soft blur at peak speed, a low boom and a short hold */
 async function step(to,id,up){
-  whoosh(up,.55*SP+.05);
-  await fly(to,560,id,ease.sine,1.6);
-  boom();await wait(260,id);
+  whoosh(up,.4*SP+.05);
+  await fly(to,380,id,ease.sine,1.6);
+  boom();await wait(170,id);
 }
+/* GTA-style push in: three short eased zoom-ins with a settle between, landing on the target */
+function part(a,b,k){
+  const z=a.z+(b.z-a.z)*k,w=Math.abs(b.z-a.z)>.01?(1-2**(a.z-z))/(1-2**(a.z-b.z)):k;
+  const A=maplibregl.MercatorCoordinate.fromLngLat([a.lng,a.lat]),Bm=maplibregl.MercatorCoordinate.fromLngLat([b.lng,b.lat]);
+  const ll=new maplibregl.MercatorCoordinate(A.x+(Bm.x-A.x)*w,A.y+(Bm.y-A.y)*w).toLngLat();
+  return{lng:ll.lng,lat:ll.lat,z};
+}
+async function push(to,id){const a=cur();for(const k of [1/3,2/3,1])await step(part(a,to,k),id,false)}
 
 async function run(lat,lon){
   const id=++RUN;running=true;interact(false);
@@ -297,19 +305,15 @@ async function run(lat,lon){
       gridB=path[l].cell;await tween(k=>gridA=k,220,id);
       await wait(60,id);
     }
-    /* levels 8 to 10: the switch camera. Up into the sky in three steps, a beat, then back down step by step */
+    /* levels 8 to 10: the switch camera pushes in, in short eased steps */
     status('Switching camera…');
     fx.gray=reduce?0:.85;$('vig').style.opacity=1;hud('SWITCH');
-    const sky=[SWITCH-2,SWITCH-3,SWITCH-4].map(i=>fit(path[i].cell));
-    for(const v of sky)await step(v,id,true);
-    await wait(420,id);
-    for(const i of [SWITCH-3,SWITCH-2,SWITCH-1])await step(fit(path[i].cell),id,false);
     for(let l=SWITCH;l<10;l++){
       setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
       brackets={b:path[l].cell,k:2.4};tone(1500,.05,'square',.04);
       await tween(k=>brackets.k=2.4-1.4*k,360,id,ease.out);
       await lockCell(l,id);brackets=null;prevB=path[l].parent;
-      await step(fit(path[l].cell,l===9?.55:.86),id,false);
+      await push(fit(path[l].cell,l===9?.55:.86),id);
       gridB=path[l].cell;gridA=l===9?0:1;
     }
     $('vig').style.opacity=0;hud('');fx.gray=0;
