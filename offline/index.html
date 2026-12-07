@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100vh;min-height:600px}
-.fig{position:relative;overflow:hidden;background:light-dark(#bcd7dc,#0c1b1f);cursor:crosshair;touch-action:none}
+.fig{position:relative;overflow:hidden;background:light-dark(#bcd7dc,#0c1b1f);cursor:var(--cur,crosshair);touch-action:none}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .vig{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.55) 100%)}
 .flash{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0}
@@ -84,7 +84,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
   <aside class="side">
     <div>
       <h1>DIGIPIN <b>finder</b></h1>
-      <p class="lede">Tap any spot in India. The 4×4 grid spins like a slot machine, level after level, until it lands on a 3.8 m square.</p>
+      <p class="lede">Tap any spot in India. The 4×4 grid lights up cell by cell in the DIGIPIN spiral order (2, 3, 4 … T), stopping on your cell, level after level, until it lands on a 3.8 m square.</p>
     </div>
     <div class="code" id="code" aria-live="polite"></div>
     <p class="status" id="status">Scroll or pinch to zoom, drag to pan, click to pick a spot.</p>
@@ -107,6 +107,14 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     <div class="row">
       <button id="fast" aria-pressed="false">Fast mode</button>
       <button id="snd" aria-pressed="true">Sound on</button>
+    </div>
+    <div>
+      <span class="small" style="font-size:13px;color:var(--mute)">Map pointer</span>
+      <div class="seg" id="cur" role="group" aria-label="Map pointer">
+        <button data-c="crosshair" aria-pressed="true">Crosshair</button>
+        <button data-c="pointer" aria-pressed="false">Hand</button>
+        <button data-c="default" aria-pressed="false">Arrow</button>
+      </div>
     </div>
     <div>
       <label class="small" for="ll">Or type a latitude, longitude</label>
@@ -323,16 +331,13 @@ const hud=t=>{$('hud').textContent=t||'';$('hud').style.opacity=t?1:0};
 
 /* ---------- the show ---------- */
 async function slot(l,id){
-  const p=path[l],t=SPIRAL.indexOf(p.sym),n=l===0?32+Math.floor(Math.random()*16):10+Math.floor(Math.random()*8),start=((t-n)%16+16)%16;
-  /* time-based, so the spin takes the same time on slow computers that draw few frames a second */
-  const del=k=>{const f=k/n;return(l===0?20+150*f**3:(16+110*f**3)*(1-l*.05))*SP};
-  const at=[0];for(let k=1;k<=n;k++)at[k]=at[k-1]+del(k-1);
-  const t0=performance.now();let shown=-1;
-  for(;;){
-    const e=performance.now()-t0;let k=Math.max(shown,0);while(k<n&&at[k+1]<=e)k++;
-    if(k!==shown){const sym=SPIRAL[(start+k)%16],[r,c]=POS[sym];light[r][c]=1;slots[l].textContent=sym;slots[l].className='spin';tick(k%16);shown=k}
-    if(shown===n&&e>=at[n]+del(n))return;
-    await raf();if(id!==RUN)throw 0;
+  /* one pass in the spec's spiral order, starting at 2 and stopping on the target symbol:
+     150 ms per cell, with the last two cells slowing to 220 and 320 ms */
+  const t=SPIRAL.indexOf(path[l].sym);
+  for(let k=0;k<=t;k++){
+    const sym=SPIRAL[k],[r,c]=POS[sym];light[r][c]=1;
+    slots[l].textContent=sym;slots[l].className='spin';tick(k);
+    await wait(k===t?320:k===t-1?220:150,id);
   }
 }
 async function lockCell(l,id){
@@ -448,6 +453,11 @@ function findCode(str){const d=decode(str);if(d.err){status(d.err);return false}
 $('cf').addEventListener('submit',e=>{e.preventDefault();findCode($('ci').value)});
 setTimeout(()=>{const h=decodeURIComponent(location.hash.slice(1));if(h&&!decode(h).err){$('ci').value=h;findCode(h)}},400);
 
+
+/* ---------- map pointer choice ---------- */
+function setCur(c){document.documentElement.style.setProperty('--cur',c);[...$('cur').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));try{localStorage.setItem('digipin-cursor',c)}catch(e){}}
+$('cur').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCur(b.dataset.c)});
+{let c='crosshair';try{c=localStorage.getItem('digipin-cursor')||c}catch(e){}setCur(['crosshair','pointer','default'].includes(c)?c:'crosshair')}
 /* ---------- input ---------- */
 let drag=null;
 fig.addEventListener('pointerdown',e=>{if(e.target.closest('.zoom'))return;fig.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false}});
