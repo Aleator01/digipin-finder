@@ -82,6 +82,19 @@ ol li em{font-style:normal;text-align:right;white-space:nowrap}
 ol li b{font:700 17px 'Chakra Petch';color:var(--red);text-align:center}
 ol li.on{color:var(--ink);background:light-dark(#fff3cf,#2a2614)}
 ol li.gta em::after{content:" ◆";color:var(--red)}
+/* each level row is a small drum: it rolls forward to show its character when the zoom reaches that level */
+#ladder li{display:block;padding:0;perspective:600px;background:none}
+#ladder .drum{position:relative;height:30px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.25,.5,1);transform:translateZ(-15px)}
+#ladder li.rolled .drum{transform:translateZ(-15px) rotateX(90deg)}
+#ladder .face{position:absolute;inset:0;display:grid;grid-template-columns:4.2em 1fr 2em;gap:8px;align-items:center;padding:0 2px;background:var(--bg);backface-visibility:hidden}
+#ladder .f0{transform:translateZ(15px)}
+#ladder .f1{transform:rotateX(-90deg) translateZ(15px);color:var(--ink)}
+#ladder li.rolled .f0,#ladder li:not(.rolled) .f1{box-shadow:inset 0 10px 10px -8px rgba(0,0,0,.25),inset 0 -10px 10px -8px rgba(0,0,0,.25)}
+#ladder li.on .face{background:light-dark(#fff3cf,#2a2614);color:var(--ink)}
+#ladder li.gta em::after{content:" ◆";color:var(--red)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.chk input{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 18px;accent-color:var(--red)}
+
 .share{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .share .small{font-size:13px;color:var(--mute)}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -174,6 +187,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     </details>
     <details class="share fold" id="settings">
       <summary>Settings</summary>
+      <label class="chk"><input type="checkbox" id="lblChk" checked> Show labels on the map squares</label>
       <div class="row">
         <button id="fast" aria-pressed="false">Fast mode</button>
         <button id="snd" aria-pressed="true">Sound on</button>
@@ -292,7 +306,7 @@ const fx={gray:0,blur:0,bright:1};
    If the next level's square sits where the label would go, the label moves to the biggest free strip of the
    square beside it; if the next square fills the view, the parent's label is left out. Labels are see-through. */
 function drawChips(){
-  if(!path||running||!locked)return;
+  if(!showLabels||!path||running||!locked)return;
   const R=[];for(let l=0;l<locked;l++){const c=path[l].cell,[x0,y0]=P(c.minLon,c.maxLat),[x1,y1]=P(c.maxLon,c.minLat);R.push({x0,y0,x1,y1})}
   const cut=(a,b)=>{const r={x0:Math.max(a.x0,b.x0),y0:Math.max(a.y0,b.y0),x1:Math.min(a.x1,b.x1),y1:Math.min(a.y1,b.y1)};return r.x1>r.x0&&r.y1>r.y0?r:null};
   const sz=r=>Math.min(r.x1-r.x0,r.y1-r.y0),view={x0:0,y0:0,x1:W-64,y1:H-(innerWidth<=1180?134:60)}; /* keep clear of the zoom buttons and the bars at the bottom */
@@ -456,12 +470,12 @@ function cutNow(to){camFx={to,t:performance.now()};camTick(camFx.t)}
 const code=$('code'),ladder=$('ladder');
 code.innerHTML=Array.from({length:10},(_,i)=>'<span>·</span>'+(i===2||i===5?'<i>-</i>':'')).join('');
 const slots=[...code.querySelectorAll('span')];
-ladder.innerHTML=SIZE.map((s,i)=>`<li class="${i>=SWITCH&&i<SWITCH+GTA_N?'gta':''}"><span>Level ${i+1}</span><em>≈ ${s}</em><b></b></li>`).join('');
+ladder.innerHTML=SIZE.map((s,i)=>{const t=`<span>Level ${i+1}</span><em>≈ ${s}</em>`;return`<li class="${i>=SWITCH&&i<SWITCH+GTA_N?'gta':''}"><div class="drum"><div class="face f0">${t}<b></b></div><div class="face f1">${t}<b></b></div></div></li>`}).join('');
 const rungs=[...ladder.children];
 $('samples').innerHTML=SAMPLES.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
-function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.className=r.className.replace(/\bon\b/,'');r.querySelector('b').textContent=''})}
+function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.className=r.className.replace(/\bon\b/,'');r.classList.remove('rolled')})}
 function setRung(l){rungs.forEach((r,i)=>r.classList.toggle('on',i===l))}
-function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';rungs[l].querySelector('b').textContent=path[l].sym}
+function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';rungs[l].querySelector('.f1 b').textContent=path[l].sym;rungs[l].classList.add('rolled')}
 const status=h=>$('status').innerHTML=h;
 const hud=t=>{$('hud').textContent=t||'';$('hud').style.opacity=t?1:0};
 
@@ -664,6 +678,8 @@ $('f').addEventListener('submit',e=>{e.preventDefault();const m=$('ll').value.ma
 $('samples').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=SAMPLES[+b.dataset.i];$('ll').value=`${s[1]}, ${s[2]}`;pick(s[1],s[2])});
 function zoomBy(f){if(running)return;const id=++RUN;fly({x:cam.x,y:cam.y,s:Math.max(5,Math.min(5e7,cam.s*f))},300,id).catch(()=>{})}
 $('zin').onclick=()=>zoomBy(2);$('zout').onclick=()=>zoomBy(.5);
+var showLabels=true;try{showLabels=localStorage.getItem('digipin-labels')!=='off'}catch(e){}
+$('lblChk').checked=showLabels;$('lblChk').addEventListener('change',e=>{showLabels=e.target.checked;try{localStorage.setItem('digipin-labels',showLabels?'on':'off')}catch(e){}});
 /* ---------- animation style, skip, saved places ---------- */
 var anim='full';try{anim=localStorage.getItem('digipin-anim')||'full'}catch(e){}
 function setAnim(a){if(!['full','simple','zoomswitch','instant'].includes(a))a='full';anim=a;[...$('anim').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));try{localStorage.setItem('digipin-anim',a)}catch(e){}}
