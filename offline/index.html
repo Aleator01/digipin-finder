@@ -29,7 +29,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .zoom button{border:0;border-radius:0;width:44px;height:44px;padding:0;font:600 22px/1 Inter,sans-serif;display:grid;place-items:center}
 .zoom button+button{border-top:1px solid var(--line)}
 .runbar{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:6;display:flex;gap:8px}
-.runbar[hidden]{display:none}
+.runbar[hidden],.runbar button[hidden]{display:none}
 .runbar button{font-weight:600;padding:8px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.2);background:var(--ink);color:var(--card);border:0}
 .bm{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .bm li{display:flex;gap:6px;align-items:stretch}
@@ -53,6 +53,9 @@ h1 b{color:var(--red)}
 @keyframes stamp{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 .status{font-size:14px;color:var(--mute);min-height:44px;margin:0}
 .status b{color:var(--ink)}
+.place{margin:0;font-size:15px;line-height:1.4;color:var(--ink)}
+.place small{display:block;font-size:11px;color:var(--mute);margin-top:2px}
+.place small a{color:inherit}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 button,input{font:inherit;font-size:16px}
 button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:500}
@@ -97,7 +100,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     <div class="flash" id="flash"></div>
     <div class="hint" id="hint">Loading the map of India…</div>
     <div class="hud" id="hud"></div>
-    <div class="runbar" id="runbar" hidden><button id="stop" aria-label="Stop the animation">■ Stop</button><button id="skip" aria-label="Skip to the result">Skip ▸▸</button><button id="clear2" aria-label="Stop and clear the marker">✕ Clear</button></div>
+    <div class="runbar" id="runbar" hidden><button id="stop" aria-label="Stop the animation">■ Stop</button><button id="skip" aria-label="Skip to the result">Skip ▸▸</button><button id="replay2" aria-label="Replay the animation" hidden>↻ Replay</button><button id="clear2" aria-label="Clear the marker">✕ Clear marker</button></div>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
     <div class="read" id="read">—</div>
   </div>
@@ -107,6 +110,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
       <p class="lede">Tap any spot in India. The 4×4 grid lights up cell by cell in the DIGIPIN spiral order (2, 3, 4 … T), stopping on your cell, level after level, until it lands on a 3.8 m square.</p>
     </div>
     <div class="code" id="code" aria-live="polite"></div>
+    <p class="place" id="place" hidden></p>
     <p class="status" id="status"><span class="mouse">Scroll to zoom, drag to pan, click to pick a spot.</span><span class="touch">Pinch to zoom, drag to pan, tap to pick a spot.</span></p>
     <div class="row">
       <button class="pri" id="copy" disabled>Copy DIGIPIN</button>
@@ -431,7 +435,7 @@ async function push(to,id){const a={...cam};for(const k of [1/3,2/3,1])await sna
 
 let last=null;
 async function run(lat,lon,n=10){
-  const id=++RUN;running=true;$('clear').disabled=false;$('runbar').hidden=false;
+  const id=++RUN;running=true;setBar(true);curPlace=null;$('place').hidden=true;$('clear').disabled=false;$('runbar').hidden=false;
   if(!AC&&sound){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if(AC&&AC.state==='suspended')AC.resume();
   swDecode();swStop();camFx=null;
@@ -500,9 +504,9 @@ async function run(lat,lon,n=10){
   }catch(e){camFx=null;hl=null;swStop();swQuiet=false;if(id===RUN)$('runbar').hidden=true;if(e!==0)throw e}
 }
 function finish(){
-  running=false;$('runbar').hidden=true;$('bmSave').disabled=false;setRung(-1);locked=path.length;
+  running=false;$('runbar').hidden=false;setBar(false);$('bmSave').disabled=false;setRung(-1);locked=path.length;
   status(doneMsg());
-  $('copy').disabled=false;$('clear').disabled=false;afterDone();histAdd();
+  $('copy').disabled=false;$('clear').disabled=false;afterDone();histAdd();lookupPlace();
 }
 function instant(lat,lon){RUN++;path=encode(lat,lon);pin=[lat,lon];resetPanel();for(let l=0;l<10;l++)lockSlot(l);gridB=path[9].cell;prevB=path[9].parent;gridA=0;brackets=lockFx=null;fx.gray=fx.blur=0;$('vig').style.opacity=0;hud('');$('hint').style.opacity=0;$('replay').disabled=false;Object.assign(cam,fit(path[9].cell,.55));finish()}
 function pick(lat,lon,n=10){
@@ -525,6 +529,7 @@ function shareText(){
   const {n,p}=shareCode(),c=ctr(p[n-1].cell),code=fmt(p);
   const page=/^https?:$/.test(location.protocol)&&!true?`\nOpen in DIGIPIN finder: ${location.origin+location.pathname}#${code.replace(/-/g,'')}`:'';
   return `My DIGIPIN: ${code}`+(n<10?` (general area, a box about ${SIZE[n-1]} across)`:'')+
+    (placeFor(n)?`\nPlace: ${placeFor(n)}`:'')+
     `\nMap: https://www.google.com/maps?q=${c[0].toFixed(6)},${c[1].toFixed(6)}`+page;
 }
 function afterDone(){$('share').disabled=$('copyCode').disabled=$('copyText').disabled=false;$('shareNote').textContent='';refreshShare()}
@@ -626,9 +631,9 @@ async function simpleShow(id,upto=path.length-1){
 }
 let bms=[];try{bms=JSON.parse(localStorage.getItem('digipin-bookmarks')||'[]');if(!Array.isArray(bms))bms=[]}catch(e){bms=[]}
 const bmStore=()=>{try{localStorage.setItem('digipin-bookmarks',JSON.stringify(bms))}catch(e){}};
-function bmRender(){$('bmList').innerHTML=bms.length?bms.map((b,i)=>`<li><button class="go" data-i="${i}" title="Go to ${esc(b.code)}"><b>${esc(b.name)}</b><small>${esc(b.code)}</small></button><button class="ren" data-i="${i}" aria-label="Rename ${esc(b.name)}" title="Rename">✎</button><button class="del" data-i="${i}" aria-label="Delete ${esc(b.name)}" title="Delete">×</button></li>`).join(''):'<li class="none">Nothing saved yet. Find a DIGIPIN, then name it and press Save.</li>'}
+function bmRender(){$('bmList').innerHTML=bms.length?bms.map((b,i)=>`<li><button class="go" data-i="${i}" title="Go to ${esc(b.code)}"><b>${esc(b.name)}</b><small>${esc(b.code)}${b.place?' · '+esc(b.place.full):''}</small></button><button class="ren" data-i="${i}" aria-label="Rename ${esc(b.name)}" title="Rename">✎</button><button class="del" data-i="${i}" aria-label="Delete ${esc(b.name)}" title="Delete">×</button></li>`).join(''):'<li class="none">Nothing saved yet. Find a DIGIPIN, then name it and press Save.</li>'}
 $('bmf').addEventListener('submit',e=>{e.preventDefault();if(!path||running||!last)return;const code=fmt(path);
-  bms.unshift({name:$('bmName').value.trim()||code,code,lat:last[0],lon:last[1],n:last[2]});bmStore();bmRender();$('bmName').value=''});
+  bms.unshift({name:$('bmName').value.trim()||curPlace&&curPlace.code===code&&curPlace.title||code,code,lat:last[0],lon:last[1],n:last[2],place:curPlace&&curPlace.code===code?curPlace:null});bmStore();bmRender();$('bmName').value=''});
 $('bmList').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=+t.dataset.i,b=bms[i];if(!b)return;
   if(t.classList.contains('go'))pick(b.lat,b.lon,b.n);
   else if(t.classList.contains('del')){bms.splice(i,1);bmStore();bmRender()}
@@ -637,9 +642,55 @@ $('bmList').addEventListener('click',e=>{const t=e.target.closest('button');if(!
     inp.addEventListener('keydown',k=>{if(k.key==='Enter')commit(true);if(k.key==='Escape'){k.stopPropagation();commit(false)}});
     li.querySelector('.ok').addEventListener('mousedown',k=>{k.preventDefault();commit(true)});inp.addEventListener('blur',()=>commit(true))}});
 bmRender();
+/* ---------- place name: OpenStreetMap Nominatim (no key, at most 1 request a second, cached), PIN from India Post when OSM has none ---------- */
+var curPlace=null;
+function setBar(r){$('stop').hidden=$('skip').hidden=!r;$('replay2').hidden=r}
+$('replay2').addEventListener('click',()=>$('replay').click());
+let placeCache={};try{placeCache=JSON.parse(localStorage.getItem('digipin-places')||'{}')||{}}catch(e){}
+let nomiLast=0;
+async function nomi(lat,lon){const gap=nomiLast+1100-Date.now();if(gap>0)await new Promise(r=>setTimeout(r,gap));nomiLast=Date.now();
+  const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&zoom=18&addressdetails=1&accept-language=en`);
+  if(!r.ok)throw new Error('nominatim '+r.status);return r.json()}
+async function photon(lat,lon){const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&limit=1&lang=en`);if(!r.ok)throw 0;
+  const f=(await r.json()).features?.[0];if(!f)throw 0;const q=f.properties,[lo,la]=f.geometry.coordinates;
+  return{lat:la,lon:lo,name:q.name,category:q.osm_key,address:{suburb:q.district||q.locality,city:q.city,state_district:q.county,state:q.state,postcode:q.postcode}}}
+async function postPin(place,a){try{const r=await fetch(`https://api.postalpincode.in/postoffice/${encodeURIComponent(place)}`);const j=await r.json();
+  const list=(j&&j[0]&&j[0].PostOffice)||[];const low=x=>String(x||'').toLowerCase();
+  const hit=list.find(o=>a.state_district&&low(o.District)===low(a.state_district))||list.find(o=>a.state&&low(o.State)===low(a.state));
+  return hit?hit.Pincode:null}catch(e){return null}}
+const km=(a,b,c,d)=>{const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180);return R*Math.hypot(x,y)};
+async function resolvePlace(lat,lon){
+  let j;try{j=await nomi(lat,lon)}catch(e){j=await photon(lat,lon)}
+  const a=j.address||{};if(!a.state&&!a.city&&!a.town&&!a.village)throw new Error('no place');
+  const poi=j.name&&!/^(place|highway|boundary|landuse)$/.test(j.category||'')?j.name:'';
+  const local=a.neighbourhood||a.suburb||a.quarter||a.hamlet||a.village||'';
+  const town=a.town||a.city||a.municipality||a.village||'';
+  const dist=(a.state_district||a.county||'').replace(/ (Tehsil|Taluka|Mandal)$/,'');
+  const uniq=[];for(const x of [local,town,dist,a.state])if(x&&!uniq.includes(x))uniq.push(x);
+  let pin=(String(a.postcode||'').match(/\d{6}/)||[])[0]||null,pinGuess=false;
+  if(!pin){for(const name of [a.village,a.hamlet,a.town,a.suburb,a.city].filter(Boolean)){pin=await postPin(name,a);if(pin){pinGuess=true;break}}}
+  const far=j.lat!=null&&km(lat,lon,+j.lat,+j.lon)>1;
+  return{area:uniq.join(', '),landmark:poi&&poi!==local&&poi!==town?poi:'',near:far,pin,pinGuess,title:poi||local||town||a.state}}
+function placeFor(n){const p=curPlace;if(!p||!path||p.code!==fmt(path))return'';
+  const area=(p.near?'near ':'')+(n===10&&p.landmark?p.landmark+', ':'')+p.area;return area+(p.pin?` (PIN ${p.pin})`:'')}
+function showPlace(p){const el=$('place');if(!p){el.hidden=true;return}
+  p.full=(p.near?'Near ':'')+(p.landmark?p.landmark+', ':'')+p.area+(p.pin?' · PIN '+p.pin:'');
+  el.innerHTML=`📍 ${esc(p.full)}${p.pinGuess?' <span style="color:var(--mute);font-size:13px">(PIN from India Post, nearest office)</span>':''}<small>Place names © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</small>`;el.hidden=false}
+async function lookupPlace(){
+  if(!path||!last)return;const code=fmt(path),n=path.length;
+  const [lat,lon]=n===10&&pin?pin:ctr(path[n-1].cell);
+  $('place').hidden=false;$('place').innerHTML='<span style="color:var(--mute);font-size:14px">Finding the place name…</span>';
+  let p=placeCache[code];
+  if(!p){try{p=await resolvePlace(lat,lon);p.code=code;placeCache[code]=p;const ks=Object.keys(placeCache);if(ks.length>300)delete placeCache[ks[0]];try{localStorage.setItem('digipin-places',JSON.stringify(placeCache))}catch(e){}}
+    catch(e){if(path&&fmt(path)===code){$('place').hidden=true}return}}
+  if(!path||fmt(path)!==code)return;
+  curPlace=p;showPlace(p);refreshShare();
+  const h=hist.find(x=>x.code===code);if(h&&!h.place){h.place=p;histStore();histRender()}
+}
 /* ---------- clear marker, recent history ---------- */
 const status0=$('status').innerHTML;
 function clearMarker(){
+  curPlace=null;$('place').hidden=true;$('place').innerHTML='';
   ++RUN;swStop(true);swQuiet=false;running=false;camFx=null;hl=null;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
   path=null;pin=null;locked=0;gridB=B;prevB=null;gridA=1;
   $('vig').style.opacity=0;hud('');resetPanel();setRung(-1);$('runbar').hidden=true;
@@ -650,16 +701,16 @@ $('clear').addEventListener('click',clearMarker);$('clear2').addEventListener('c
 let hist=[];try{hist=JSON.parse(localStorage.getItem('digipin-history')||'[]');if(!Array.isArray(hist))hist=[]}catch(e){hist=[]}
 const histStore=()=>{try{localStorage.setItem('digipin-history',JSON.stringify(hist))}catch(e){}};
 const when=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
-function histRender(){$('histClear').hidden=!hist.length;$('histList').innerHTML=hist.length?hist.map((h,i)=>`<li><button class="go" data-i="${i}" title="Go to ${esc(h.code)}"><b>${esc(h.code)}</b><small>${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} · ${when(h.t)}</small></button><button class="sv" data-i="${i}" aria-label="Save ${esc(h.code)} to saved places" title="Save to saved places">☆</button></li>`).join(''):'<li class="none">Codes you find show up here.</li>'}
+function histRender(){$('histClear').hidden=!hist.length;$('histList').innerHTML=hist.length?hist.map((h,i)=>`<li><button class="go" data-i="${i}" title="Go to ${esc(h.code)}"><b>${esc(h.code)}</b><small>${h.place?esc(h.place.full)+' · ':''}${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} · ${when(h.t)}</small></button><button class="sv" data-i="${i}" aria-label="Save ${esc(h.code)} to saved places" title="Save to saved places">☆</button></li>`).join(''):'<li class="none">Codes you find show up here.</li>'}
 function histAdd(){if(!path||!last)return;const code=fmt(path);hist=hist.filter(h=>h.code!==code);
   hist.unshift({code,lat:last[0],lon:last[1],n:last[2],t:Date.now()});hist=hist.slice(0,20);histStore();histRender()}
 $('histList').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const h=hist[+t.dataset.i];if(!h)return;
   if(t.classList.contains('go'))pick(h.lat,h.lon,h.n);
-  else if(t.classList.contains('sv')){if(!bms.some(b=>b.code===h.code))bms.unshift({name:h.code,code:h.code,lat:h.lat,lon:h.lon,n:h.n});bmStore();bmRender();t.textContent='★';t.title='Saved'}});
+  else if(t.classList.contains('sv')){if(!bms.some(b=>b.code===h.code))bms.unshift({name:h.place&&h.place.title||h.code,code:h.code,lat:h.lat,lon:h.lon,n:h.n,place:h.place||null});bmStore();bmRender();t.textContent='★';t.title='Saved'}});
 $('histClear').addEventListener('click',()=>{hist=[];histStore();histRender()});
 histRender();
 function stopRun(){if(!running)return;++RUN;swStop(true);swQuiet=false;running=false;camFx=null;hl=null;fx.gray=fx.blur=0;fx.bright=1;brackets=lockFx=null;
-  $('vig').style.opacity=0;hud('');setRung(-1);$('runbar').hidden=true;status('Stopped. Click another spot, or press Replay to run it again.')}
+  $('vig').style.opacity=0;hud('');setRung(-1);setBar(false);status('Stopped. Click another spot, or press Replay to run it again.')}
 $('stop').addEventListener('click',stopRun);
 addEventListener('keydown',e=>{if(e.key==='Escape')stopRun()});
 $('replay').addEventListener('click',()=>last&&pick(last[0],last[1],last[2]));
