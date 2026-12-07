@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="only light" id="csm">
+<script>{let t='light';try{t=localStorage.getItem('digipin-theme')||'light'}catch(e){}if(!['light','dark','auto'].includes(t))t='light';document.documentElement.dataset.theme=t==='auto'?'':t;document.getElementById('csm').content=t==='light'?'only light':t==='dark'?'dark':'light dark'}</script>
 <title>DIGIPIN finder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -65,6 +67,8 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
 .share pre{margin:0;font:13px/1.45 'Chakra Petch',monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:6px;padding:8px 10px;user-select:all}
 #ci{text-transform:uppercase;font-family:'Chakra Petch',monospace}
 .side>*{flex-shrink:0}
+.touch{display:none}
+@media(hover:none){.read,.mouse{display:none}.touch{display:inline}}
 .foot{font-size:13px;color:var(--mute);margin-top:auto}
 @media(max-width:820px){.app{grid-template-columns:minmax(0,1fr);height:auto}.fig{height:64vh;min-height:380px}.side{border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:600px){h1{font-size:28px}.hint{font-size:13px;right:16px;text-align:center}}
@@ -87,7 +91,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
       <p class="lede">Tap any spot in India. The 4×4 grid lights up cell by cell in the DIGIPIN spiral order (2, 3, 4 … T), stopping on your cell, level after level, until it lands on a 3.8 m square.</p>
     </div>
     <div class="code" id="code" aria-live="polite"></div>
-    <p class="status" id="status">Scroll or pinch to zoom, drag to pan, click to pick a spot.</p>
+    <p class="status" id="status"><span class="mouse">Scroll to zoom, drag to pan, click to pick a spot.</span><span class="touch">Pinch to zoom, drag to pan, tap to pick a spot.</span></p>
     <div class="row">
       <button class="pri" id="copy" disabled>Copy DIGIPIN</button>
       <button id="replay" disabled>Replay</button>
@@ -114,6 +118,14 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
         <button data-c="crosshair" aria-pressed="true">Crosshair</button>
         <button data-c="pointer" aria-pressed="false">Hand</button>
         <button data-c="default" aria-pressed="false">Arrow</button>
+      </div>
+    </div>
+    <div>
+      <span class="small" style="font-size:13px;color:var(--mute)">Theme</span>
+      <div class="seg" id="thm" role="group" aria-label="Theme">
+        <button data-t="light">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="auto">Match phone</button>
       </div>
     </div>
     <div>
@@ -484,6 +496,17 @@ $('cf').addEventListener('submit',e=>{e.preventDefault();findCode($('ci').value)
 setTimeout(()=>{const h=decodeURIComponent(location.hash.slice(1));if(h&&!decode(h).err){$('ci').value=h;findCode(h)}},400);
 
 
+
+/* ---------- theme: light by default, whatever the phone or computer is set to ---------- */
+function setTheme(t,init){
+  document.documentElement.dataset.theme=t==='auto'?'':t;
+  $('csm').content=t==='light'?'only light':t==='dark'?'dark':'light dark';
+  [...$('thm').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  try{localStorage.setItem('digipin-theme',t)}catch(e){}
+  
+}
+$('thm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.t)});
+{let t='light';try{t=localStorage.getItem('digipin-theme')||t}catch(e){}setTheme(['light','dark','auto'].includes(t)?t:'light',true)}
 /* ---------- map pointer choice ---------- */
 function setCur(c){document.documentElement.style.setProperty('--cur',c);[...$('cur').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));try{localStorage.setItem('digipin-cursor',c)}catch(e){}}
 $('cur').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCur(b.dataset.c)});
