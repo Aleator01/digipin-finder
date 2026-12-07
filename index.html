@@ -95,7 +95,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     </div>
     <div class="row samples" id="samples"></div>
     <ol id="ladder"></ol>
-    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Street tiles © OpenStreetMap contributors © CARTO. Satellite © Esri, Maxar, Earthstar Geographics. Levels 8 to 10 (◆) zoom in with a stepped “switch” camera.</p>
+    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Street map: OpenFreeMap, © OpenStreetMap contributors. Satellite © Esri, Maxar, Earthstar Geographics. Levels 8 to 10 (◆) zoom in with a stepped “switch” camera.</p>
   </aside>
 </div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -129,12 +129,10 @@ const fmt=p=>p.slice(0,3).map(x=>x.sym).join('')+'-'+p.slice(3,6).map(x=>x.sym).
 /* ---------- map ---------- */
 let layer='map';
 function style(){
-  const sat=layer==='sat';
-  const tiles=sat?['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']
-    :['a','b','c','d'].map(s=>`https://${s}.basemaps.cartocdn.com/${dark()?'dark_all':'rastertiles/voyager'}/{z}/{x}/{y}@2x.png`);
-  return{version:8,sources:{base:{type:'raster',tiles,tileSize:256,maxzoom:sat?18:20,
-    attribution:sat?'© Esri, Maxar, Earthstar Geographics':'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>'}},
-    layers:[{id:'base',type:'raster',source:'base'}]};
+  /* streets: OpenFreeMap (OpenStreetMap data, free, no key). satellite: Esri World Imagery */
+  if(layer==='map')return `https://tiles.openfreemap.org/styles/${dark()?'dark':'liberty'}`;
+  return{version:8,sources:{base:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,
+    attribution:'© Esri, Maxar, Earthstar Geographics'}},layers:[{id:'base',type:'raster',source:'base'}]};
 }
 const map=new maplibregl.Map({container:'map',style:style(),bounds:[[B.minLon,B.minLat],[B.maxLon,B.maxLat]],fitBoundsOptions:{padding:20},
   maxZoom:24,minZoom:2,dragRotate:false,pitchWithRotate:false,renderWorldCopies:false,attributionControl:{compact:true}});
