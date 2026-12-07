@@ -90,7 +90,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     <div class="hint" id="hint">Loading the map…</div>
     <div class="hud" id="hud"></div>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" aria-label="Use my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button></div>
-    <div class="layers"><button id="lyMap" aria-pressed="true" title="OpenFreeMap streets">Streets</button><button id="lyVt" aria-pressed="false" title="VersaTiles streets (also the automatic backup if OpenFreeMap is down)">VersaTiles</button><button id="lySat" aria-pressed="false" title="Esri satellite">Satellite</button></div>
+    <div class="layers"><button id="lyMap" aria-pressed="true">Map</button><button id="lySat" aria-pressed="false" title="Esri satellite imagery">Satellite</button></div>
     <div class="read" id="read">—</div>
   </div>
   <aside class="side">
@@ -120,6 +120,14 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     <div class="row">
       <button id="fast" aria-pressed="false">Fast mode</button>
       <button id="snd" aria-pressed="true">Sound on</button>
+    </div>
+    <div>
+      <span class="small" style="font-size:13px;color:var(--mute)">Map provider</span>
+      <div class="seg" id="prov" role="group" aria-label="Map provider" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <button data-p="ofm" aria-pressed="true">OpenFreeMap<small>default</small></button>
+        <button data-p="vt" aria-pressed="false">VersaTiles<small>no satellite</small></button>
+      </div>
+      <p class="small" id="provNote" style="font-size:12px;color:var(--mute);margin:6px 0 0" hidden>OpenFreeMap didn't respond, so the map switched to VersaTiles.</p>
     </div>
     <div>
       <span class="small" style="font-size:13px;color:var(--mute)">Map pointer</span>
@@ -181,11 +189,11 @@ const ctr=c=>[(c.minLat+c.maxLat)/2,(c.minLon+c.maxLon)/2];
 const esc=t=>String(t).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 
 /* ---------- map ---------- */
-let layer='map';
+let layer='map',prov='ofm';
 function style(){
-  /* streets: OpenFreeMap or VersaTiles (both OpenStreetMap data, free, no key). satellite: Esri World Imagery */
-  if(layer==='map')return `https://tiles.openfreemap.org/styles/${dark()?'dark':'liberty'}`;
-  if(layer==='vt')return `https://tiles.versatiles.org/assets/styles/${dark()?'eclipse':'colorful'}/style.json`;
+  /* map: OpenFreeMap or VersaTiles (both OpenStreetMap data, free, no key). satellite: Esri World Imagery (OpenFreeMap only) */
+  if(layer==='map'&&prov==='ofm')return `https://tiles.openfreemap.org/styles/${dark()?'dark':'liberty'}`;
+  if(layer==='map')return `https://tiles.versatiles.org/assets/styles/${dark()?'eclipse':'colorful'}/style.json`;
   return{version:8,sources:{base:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,
     attribution:'© Esri, Maxar, Earthstar Geographics'}},layers:[{id:'base',type:'raster',source:'base'}]};
 }
@@ -193,15 +201,21 @@ const map=new maplibregl.Map({container:'map',style:style(),bounds:[[B.minLon,B.
   maxZoom:24,minZoom:2,dragRotate:false,pitchWithRotate:false,renderWorldCopies:false,attributionControl:{compact:true}});
 map.touchZoomRotate.disableRotation();
 map.on('load',()=>$('hint').textContent='Click anywhere in India');
-function setLayer(l){layer=l;ofmErr=0;$('lyMap').setAttribute('aria-pressed',l==='map');$('lyVt').setAttribute('aria-pressed',l==='vt');$('lySat').setAttribute('aria-pressed',l==='sat');map.setStyle(style())}
-$('lyMap').onclick=()=>setLayer('map');$('lyVt').onclick=()=>setLayer('vt');$('lySat').onclick=()=>setLayer('sat');
+function syncLayerUI(){$('lyMap').setAttribute('aria-pressed',layer==='map');$('lySat').setAttribute('aria-pressed',layer==='sat');
+  const sat=$('lySat');sat.disabled=prov==='vt';sat.title=prov==='vt'?'Satellite is only available with OpenFreeMap as the map provider':'Esri satellite imagery';
+  [...$('prov').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===prov))}
+function setLayer(l){if(l==='sat'&&prov==='vt')return;layer=l;ofmErr=0;syncLayerUI();map.setStyle(style())}
+function setProv(p,auto){prov=p;$('provNote').hidden=!auto;if(p==='vt')layer='map';ofmErr=0;syncLayerUI();map.setStyle(style())}
+$('lyMap').onclick=()=>setLayer('map');$('lySat').onclick=()=>setLayer('sat');
+$('prov').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.p!==prov)setProv(b.dataset.p)});
 /* automatic fallback: if OpenFreeMap fails (style or several tiles), switch to VersaTiles */
 var ofmErr=0,ofmOk=false;
-function toVt(){if(layer!=='map')return;setLayer('vt');map.once('idle',()=>{const h=$('hint'),t=h.textContent;h.textContent='OpenFreeMap is not responding, switched to VersaTiles';setTimeout(()=>{if(h.textContent.startsWith('OpenFreeMap'))h.textContent=t},6000)})}
-map.on('error',e=>{if(layer!=='map')return;const u=(e&&e.error&&(e.error.url||e.error.message))||'';
+const onOfm=()=>layer==='map'&&prov==='ofm';
+function toVt(){if(!onOfm())return;setProv('vt',true);map.once('idle',()=>{const h=$('hint'),t=h.textContent;h.textContent='OpenFreeMap is not responding, switched to VersaTiles';setTimeout(()=>{if(h.textContent.startsWith('OpenFreeMap'))h.textContent=t},6000)})}
+map.on('error',e=>{if(!onOfm())return;const u=(e&&e.error&&(e.error.url||e.error.message))||'';
   if(/openfreemap/.test(u)||!map.isStyleLoaded()){if(!ofmOk||++ofmErr>=4)toVt()}});
-map.on('style.load',()=>{if(layer==='map')ofmOk=true});
-setTimeout(()=>{if(layer==='map'&&!ofmOk)toVt()},8000);
+map.on('style.load',()=>{if(onOfm())ofmOk=true});
+setTimeout(()=>{if(onOfm()&&!ofmOk)toVt()},8000);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>layer!=='sat'&&!document.documentElement.dataset.theme&&map.setStyle(style()));
 const interact=on=>['dragPan','scrollZoom','boxZoom','doubleClickZoom','touchZoomRotate','keyboard'].forEach(h=>map[h][on?'enable':'disable']());
 
