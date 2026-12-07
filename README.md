@@ -9,7 +9,7 @@ Click anywhere in India and watch it find the 10-character [DIGIPIN](https://www
 
 | Folder | Map | How to open |
 |---|---|---|
-| `index.html` | Real map: OpenFreeMap streets (OpenStreetMap data) and Esri satellite, via MapLibre GL | Open the file in Chrome or Edge, or host the folder (for example on GitHub Pages) |
+| `index.html` | Real map: OpenFreeMap or VersaTiles streets (OpenStreetMap data; VersaTiles is also the automatic backup) and Esri satellite, via MapLibre GL | Open the file in Chrome or Edge, or host the folder (for example on GitHub Pages) |
 | `offline/` | Built-in outline map (Natural Earth) with no outside tiles | Open `offline/index.html` through any web server (it loads `geo.json` beside it) |
 
 ## Features
