@@ -25,4 +25,4 @@ The grid follows the DIGIPIN technical document from the Department of Posts: bo
 
 ## History note
 
-Each commit is one iteration of the design. Versions 2 to 5 were reconstructed afterwards by undoing the later changes, because only versions 1, 6, 7 and 8 were saved at the time. They run and behave as those versions did, but small details may differ from what was shown then.
+Each commit is one iteration of the design, in order. Every version of the real-map `index.html` matches the original file from that round byte for byte. Versions 2 to 5 and 7 were first rebuilt by undoing later changes, then checked against Adesh's saved originals, and were identical. For `offline/index.html`, versions 1, 5 and 8 are the saved originals. Versions 2 to 4 and 7 were rebuilt the same way, and no originals of them were kept to check against.
