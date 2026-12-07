@@ -282,7 +282,7 @@ function drawChips(){
   if(!path||running||!locked)return;
   const R=[];for(let l=0;l<locked;l++){const c=path[l].cell,[x0,y0]=P(c.minLon,c.maxLat),[x1,y1]=P(c.maxLon,c.minLat);R.push({x0,y0,x1,y1})}
   const cut=(a,b)=>{const r={x0:Math.max(a.x0,b.x0),y0:Math.max(a.y0,b.y0),x1:Math.min(a.x1,b.x1),y1:Math.min(a.y1,b.y1)};return r.x1>r.x0&&r.y1>r.y0?r:null};
-  const sz=r=>Math.min(r.x1-r.x0,r.y1-r.y0),view={x0:0,y0:0,x1:W-64,y1:H-56}; /* keep clear of the zoom buttons and the bars at the bottom */
+  const sz=r=>Math.min(r.x1-r.x0,r.y1-r.y0),view={x0:0,y0:0,x1:W-64,y1:H-(innerWidth<=1180?134:60)}; /* keep clear of the zoom buttons and the bars at the bottom */
   ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   for(let l=0;l<locked;l++){
     const r=R[l],v=cut(r,view);if(!v)continue;
