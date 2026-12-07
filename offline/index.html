@@ -207,7 +207,7 @@ function drawGrid(b,alpha,labels){
   ctx.save();ctx.globalAlpha=alpha;
   for(let r=0;r<4;r++)for(let c=0;c<4;c++){
     const lt=labels?light[r][c]:0,X=x0+c*cw,Y=y0+r*ch;
-    if(lt>.02){ctx.fillStyle=`rgba(255,184,0,${.72*lt})`;ctx.shadowColor='rgba(255,184,0,.9)';ctx.shadowBlur=24*lt;ctx.fillRect(X,Y,cw,ch);ctx.shadowBlur=0}
+    if(lt>.02){ctx.fillStyle=`rgba(255,184,0,${.72*lt})`;ctx.fillRect(X,Y,cw,ch)}
     if(labels&&lockFx&&lockFx.r===r&&lockFx.c===c){const on=Math.floor(lockFx.t/90)%2===0||lockFx.t>540;ctx.fillStyle=on?'rgba(200,16,46,.55)':'rgba(255,184,0,.5)';ctx.fillRect(X,Y,cw,ch)}
     if(labels&&hover&&hover.r===r&&hover.c===c&&!running){ctx.fillStyle='rgba(200,16,46,.14)';ctx.fillRect(X,Y,cw,ch)}
   }
@@ -271,7 +271,8 @@ function frame(){
     ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-4,-10,-11,-14,-11,-22);ctx.arc(0,-22,11,Math.PI,0);ctx.bezierCurveTo(11,-14,4,-10,0,0);ctx.fill();ctx.stroke();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-22,4,0,7);ctx.fill();ctx.restore();
   }
-  for(const r of light)for(let c=0;c<4;c++)r[c]*=.88;
+  const now=performance.now(),decay=.88**((now-(window.__lt||now))/16.7);window.__lt=now;
+  for(const r of light)for(let c=0;c<4;c++)r[c]*=decay;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -323,10 +324,15 @@ const hud=t=>{$('hud').textContent=t||'';$('hud').style.opacity=t?1:0};
 /* ---------- the show ---------- */
 async function slot(l,id){
   const p=path[l],t=SPIRAL.indexOf(p.sym),n=l===0?32+Math.floor(Math.random()*16):10+Math.floor(Math.random()*8),start=((t-n)%16+16)%16;
-  for(let k=0;k<=n;k++){
-    const sym=SPIRAL[(start+k)%16],[r,c]=POS[sym];light[r][c]=1;
-    slots[l].textContent=sym;slots[l].className='spin';tick(k%16);
-    const f=k/n;await wait(l===0?20+150*f**3:(16+110*f**3)*(1-l*.05),id);
+  /* time-based, so the spin takes the same time on slow computers that draw few frames a second */
+  const del=k=>{const f=k/n;return(l===0?20+150*f**3:(16+110*f**3)*(1-l*.05))*SP};
+  const at=[0];for(let k=1;k<=n;k++)at[k]=at[k-1]+del(k-1);
+  const t0=performance.now();let shown=-1;
+  for(;;){
+    const e=performance.now()-t0;let k=Math.max(shown,0);while(k<n&&at[k+1]<=e)k++;
+    if(k!==shown){const sym=SPIRAL[(start+k)%16],[r,c]=POS[sym];light[r][c]=1;slots[l].textContent=sym;slots[l].className='spin';tick(k%16);shown=k}
+    if(shown===n&&e>=at[n]+del(n))return;
+    await raf();if(id!==RUN)throw 0;
   }
 }
 async function lockCell(l,id){

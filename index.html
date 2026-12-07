@@ -195,13 +195,13 @@ function drawGrid(b,alpha,labels){
   ctx.save();ctx.globalAlpha=alpha;
   for(let r=0;r<4;r++)for(let c=0;c<4;c++){
     const X=xs[c],Y=ys[r],w=xs[c+1]-X,h=ys[r+1]-Y,lt=labels?light[r][c]:0;
-    if(lt>.02){ctx.fillStyle=`rgba(255,184,0,${.7*lt})`;ctx.shadowColor='rgba(255,184,0,.9)';ctx.shadowBlur=24*lt;ctx.fillRect(X,Y,w,h);ctx.shadowBlur=0}
+    if(lt>.02){ctx.fillStyle=`rgba(255,184,0,${.7*lt})`;ctx.fillRect(X,Y,w,h)}
     if(labels&&lockFx&&lockFx.r===r&&lockFx.c===c){const on=Math.floor(lockFx.t/90)%2===0||lockFx.t>540;ctx.fillStyle=on?'rgba(200,16,46,.5)':'rgba(255,184,0,.5)';ctx.fillRect(X,Y,w,h)}
     if(labels&&hover&&hover.r===r&&hover.c===c&&!running){ctx.fillStyle='rgba(200,16,46,.15)';ctx.fillRect(X,Y,w,h)}
   }
-  ctx.strokeStyle=RED;ctx.shadowColor='rgba(255,255,255,.8)';ctx.shadowBlur=3;ctx.lineWidth=1.5;ctx.beginPath();
+  ctx.beginPath();
   for(let i=1;i<4;i++){ctx.moveTo(xs[i],y0);ctx.lineTo(xs[i],y1);ctx.moveTo(x0,ys[i]);ctx.lineTo(x1,ys[i])}
-  ctx.stroke();ctx.lineWidth=3;ctx.strokeRect(x0,y0,x1-x0,y1-y0);ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle=RED;ctx.lineWidth=1.5;ctx.stroke();ctx.lineWidth=3;ctx.strokeRect(x0,y0,x1-x0,y1-y0);
   if(labels){
     const fs=Math.max(13,Math.min(54,Math.min(xs[1]-xs[0],ys[1]-ys[0])*.32));
     ctx.font=`700 ${fs}px "Chakra Petch",monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
@@ -242,14 +242,16 @@ function draw(){
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-22,4,0,7);ctx.fill();ctx.restore();
   }
 }
-map.on('render',draw);
 const fx={gray:0,blur:0,bright:1};
+/* the overlay draws itself every frame; the map only redraws when the camera moves */
+let lastT=performance.now();
 (function loop(){
-  for(const r of light)for(let c=0;c<4;c++)r[c]*=.88;
+  const now=performance.now(),decay=.88**((now-lastT)/16.7);lastT=now;
+  for(const r of light)for(let c=0;c<4;c++)r[c]*=decay;
   const f=fx.gray||fx.blur>.05||fx.bright>1.01?`sepia(${fx.gray}) saturate(${1+fx.gray*.6}) hue-rotate(${fx.gray*20}deg) brightness(${(fx.bright+fx.gray*.08).toFixed(3)}) blur(${fx.blur.toFixed(2)}px)`:'';
   const cv=map.getCanvas();if(cv.style.filter!==f)cv.style.filter=f;
   const of=fx.blur>.05?`blur(${(fx.blur*.6).toFixed(2)}px)`:'';if(ov.style.filter!==of)ov.style.filter=of;
-  map.triggerRepaint();requestAnimationFrame(loop);
+  draw();requestAnimationFrame(loop);
 })();
 
 /* ---------- sound ---------- */
@@ -303,10 +305,15 @@ const hud=t=>{$('hud').textContent=t||'';$('hud').style.opacity=t?1:0};
 /* ---------- the show ---------- */
 async function slot(l,id){
   const p=path[l],t=SPIRAL.indexOf(p.sym),n=l===0?32+Math.floor(Math.random()*16):10+Math.floor(Math.random()*8),start=((t-n)%16+16)%16;
-  for(let k=0;k<=n;k++){
-    const sym=SPIRAL[(start+k)%16],[r,c]=POS[sym];light[r][c]=1;
-    slots[l].textContent=sym;slots[l].className='spin';tick(k%16);
-    const f=k/n;await wait(l===0?20+150*f**3:(16+110*f**3)*(1-l*.05),id);
+  /* time-based, so the spin takes the same time on slow computers that draw few frames a second */
+  const del=k=>{const f=k/n;return(l===0?20+150*f**3:(16+110*f**3)*(1-l*.05))*SP};
+  const at=[0];for(let k=1;k<=n;k++)at[k]=at[k-1]+del(k-1);
+  const t0=performance.now();let shown=-1;
+  for(;;){
+    const e=performance.now()-t0;let k=Math.max(shown,0);while(k<n&&at[k+1]<=e)k++;
+    if(k!==shown){const sym=SPIRAL[(start+k)%16],[r,c]=POS[sym];light[r][c]=1;slots[l].textContent=sym;slots[l].className='spin';tick(k%16);shown=k}
+    if(shown===n&&e>=at[n]+del(n))return;
+    await raf();if(id!==RUN)throw 0;
   }
 }
 async function lockCell(l,id){
