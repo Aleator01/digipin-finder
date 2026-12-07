@@ -412,13 +412,14 @@ function doneMsg(){
 function shareCode(){const n=path.length===10?prec:path.length;return{n,p:path.slice(0,n)}}
 function shareText(){
   const {n,p}=shareCode(),c=ctr(p[n-1].cell),code=fmt(p);
-  const page=/^https?:$/.test(location.protocol)&&!true?`\nOpen in DIGIPIN finder: ${location.href.split('#')[0]}#${code.replace(/-/g,'')}`:'';
+  const page=/^https?:$/.test(location.protocol)&&!true?`\nOpen in DIGIPIN finder: ${location.origin+location.pathname}#${code.replace(/-/g,'')}`:'';
   return `My DIGIPIN: ${code}`+(n<10?` (general area, a box about ${SIZE[n-1]} across)`:'')+
     `\nMap: https://www.google.com/maps?q=${c[0].toFixed(6)},${c[1].toFixed(6)}`+page;
 }
 function afterDone(){$('share').disabled=$('copyCode').disabled=$('copyText').disabled=false;$('shareNote').textContent='';refreshShare()}
 function refreshShare(){
-  [...$('prec').children].forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===prec);b.disabled=!!path&&path.length<10&&+b.dataset.n!==10});
+  const eff=path&&path.length<10?10:prec;
+  [...$('prec').children].forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===eff);b.disabled=!!path&&path.length<10&&+b.dataset.n!==10});
   if(!path||running)return;
   $('shareTxt').textContent=shareText();
 }
