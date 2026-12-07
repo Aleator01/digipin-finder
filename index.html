@@ -197,7 +197,7 @@ function setLayer(l){layer=l;ofmErr=0;$('lyMap').setAttribute('aria-pressed',l==
 $('lyMap').onclick=()=>setLayer('map');$('lyVt').onclick=()=>setLayer('vt');$('lySat').onclick=()=>setLayer('sat');
 /* automatic fallback: if OpenFreeMap fails (style or several tiles), switch to VersaTiles */
 var ofmErr=0,ofmOk=false;
-function toVt(){if(layer!=='map')return;setLayer('vt');const h=$('hint'),t=h.textContent;h.textContent='OpenFreeMap is not responding, switched to VersaTiles';setTimeout(()=>{if(h.textContent.startsWith('OpenFreeMap'))h.textContent=t},5000)}
+function toVt(){if(layer!=='map')return;setLayer('vt');map.once('idle',()=>{const h=$('hint'),t=h.textContent;h.textContent='OpenFreeMap is not responding, switched to VersaTiles';setTimeout(()=>{if(h.textContent.startsWith('OpenFreeMap'))h.textContent=t},6000)})}
 map.on('error',e=>{if(layer!=='map')return;const u=(e&&e.error&&(e.error.url||e.error.message))||'';
   if(/openfreemap/.test(u)||!map.isStyleLoaded()){if(!ofmOk||++ofmErr>=4)toVt()}});
 map.on('style.load',()=>{if(layer==='map')ofmOk=true});
