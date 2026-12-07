@@ -90,7 +90,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     <div class="hint" id="hint">Loading the map…</div>
     <div class="hud" id="hud"></div>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" aria-label="Use my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button></div>
-    <div class="layers"><button id="lyMap" aria-pressed="true">Streets</button><button id="lySat" aria-pressed="false">Satellite</button></div>
+    <div class="layers"><button id="lyMap" aria-pressed="true" title="OpenFreeMap streets">Streets</button><button id="lyVt" aria-pressed="false" title="VersaTiles streets (also the automatic backup if OpenFreeMap is down)">VersaTiles</button><button id="lySat" aria-pressed="false" title="Esri satellite">Satellite</button></div>
     <div class="read" id="read">—</div>
   </div>
   <aside class="side">
@@ -183,8 +183,9 @@ const esc=t=>String(t).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 /* ---------- map ---------- */
 let layer='map';
 function style(){
-  /* streets: OpenFreeMap (OpenStreetMap data, free, no key). satellite: Esri World Imagery */
+  /* streets: OpenFreeMap or VersaTiles (both OpenStreetMap data, free, no key). satellite: Esri World Imagery */
   if(layer==='map')return `https://tiles.openfreemap.org/styles/${dark()?'dark':'liberty'}`;
+  if(layer==='vt')return `https://tiles.versatiles.org/assets/styles/${dark()?'eclipse':'colorful'}/style.json`;
   return{version:8,sources:{base:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,
     attribution:'© Esri, Maxar, Earthstar Geographics'}},layers:[{id:'base',type:'raster',source:'base'}]};
 }
@@ -192,9 +193,16 @@ const map=new maplibregl.Map({container:'map',style:style(),bounds:[[B.minLon,B.
   maxZoom:24,minZoom:2,dragRotate:false,pitchWithRotate:false,renderWorldCopies:false,attributionControl:{compact:true}});
 map.touchZoomRotate.disableRotation();
 map.on('load',()=>$('hint').textContent='Click anywhere in India');
-function setLayer(l){layer=l;$('lyMap').setAttribute('aria-pressed',l==='map');$('lySat').setAttribute('aria-pressed',l==='sat');map.setStyle(style())}
-$('lyMap').onclick=()=>setLayer('map');$('lySat').onclick=()=>setLayer('sat');
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>layer==='map'&&!document.documentElement.dataset.theme&&map.setStyle(style()));
+function setLayer(l){layer=l;ofmErr=0;$('lyMap').setAttribute('aria-pressed',l==='map');$('lyVt').setAttribute('aria-pressed',l==='vt');$('lySat').setAttribute('aria-pressed',l==='sat');map.setStyle(style())}
+$('lyMap').onclick=()=>setLayer('map');$('lyVt').onclick=()=>setLayer('vt');$('lySat').onclick=()=>setLayer('sat');
+/* automatic fallback: if OpenFreeMap fails (style or several tiles), switch to VersaTiles */
+var ofmErr=0,ofmOk=false;
+function toVt(){if(layer!=='map')return;setLayer('vt');const h=$('hint'),t=h.textContent;h.textContent='OpenFreeMap is not responding, switched to VersaTiles';setTimeout(()=>{if(h.textContent.startsWith('OpenFreeMap'))h.textContent=t},5000)}
+map.on('error',e=>{if(layer!=='map')return;const u=(e&&e.error&&(e.error.url||e.error.message))||'';
+  if(/openfreemap/.test(u)||!map.isStyleLoaded()){if(!ofmOk||++ofmErr>=4)toVt()}});
+map.on('style.load',()=>{if(layer==='map')ofmOk=true});
+setTimeout(()=>{if(layer==='map'&&!ofmOk)toVt()},8000);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>layer!=='sat'&&!document.documentElement.dataset.theme&&map.setStyle(style()));
 const interact=on=>['dragPan','scrollZoom','boxZoom','doubleClickZoom','touchZoomRotate','keyboard'].forEach(h=>map[h][on?'enable':'disable']());
 
 let W=0,H=0,DPR=1;
@@ -505,7 +513,7 @@ function setTheme(t,init){
   $('csm').content=t==='light'?'only light':t==='dark'?'dark':'light dark';
   [...$('thm').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
   try{localStorage.setItem('digipin-theme',t)}catch(e){}
-  if(!init&&layer==='map')map.setStyle(style());
+  if(!init&&layer!=='sat')map.setStyle(style());
 }
 $('thm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.t)});
 {let t='light';try{t=localStorage.getItem('digipin-theme')||t}catch(e){}setTheme(['light','dark','auto'].includes(t)?t:'light',true)}
