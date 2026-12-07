@@ -81,6 +81,9 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-height:52px;padding:4px 6px;font-size:14px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .seg button+button{border-left:1px solid var(--line)}
+.seg2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg2 button:nth-child(odd){border-left:0}
+.seg2 button:nth-child(n+3){border-top:1px solid var(--line)}
 .seg small{font-size:12px;opacity:.75;margin-top:2px}
 .share pre{margin:0;font:13px/1.45 'Chakra Petch',monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:6px;padding:8px 10px;user-select:all}
 #ci{text-transform:uppercase;font-family:'Chakra Petch',monospace}
@@ -141,9 +144,10 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     </div>
     <div>
       <span class="small" style="font-size:13px;color:var(--mute)">Animation</span>
-      <div class="seg" id="anim" role="group" aria-label="Animation">
+      <div class="seg seg2" id="anim" role="group" aria-label="Animation">
         <button data-a="full" aria-pressed="true">Full show<small>spin + switch</small></button>
         <button data-a="simple" aria-pressed="false">Simple zoom<small>straight in</small></button>
+        <button data-a="zoomswitch" aria-pressed="false">Simple zoom + switch<small>zoom, then switch</small></button>
         <button data-a="instant" aria-pressed="false">Instant<small>no animation</small></button>
       </div>
     </div>
@@ -448,7 +452,9 @@ async function run(lat,lon,n=10){
     const home=fit(B,.94),c=cur();
     if(Math.abs(c.z-home.z)>.08||Math.abs(c.lng-home.lng)>1||Math.abs(c.lat-home.lat)>1)await fly(home,800,id);
     if(anim==='simple')await simpleShow(id);else{
-    for(let l=0;l<Math.min(SWITCH,path.length);l++){
+    /* Simple zoom + switch: one smooth zoom through levels 1 to 4, then the switch and glide as in Full show */
+    if(anim==='zoomswitch')await simpleShow(id,Math.min(SWITCH,path.length)-1);
+    else for(let l=0;l<Math.min(SWITCH,path.length);l++){
       setRung(l);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
       await slot(l,id);await lockCell(l,id);
       prevB=path[l].parent;
@@ -597,7 +603,7 @@ function locate(){
 $('loc').onclick=locate;$('loc2').onclick=locate;
 /* ---------- animation style, skip, saved places ---------- */
 var anim='full';try{anim=localStorage.getItem('digipin-anim')||'full'}catch(e){}
-function setAnim(a){if(!['full','simple','instant'].includes(a))a='full';anim=a;[...$('anim').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));try{localStorage.setItem('digipin-anim',a)}catch(e){}}
+function setAnim(a){if(!['full','simple','zoomswitch','instant'].includes(a))a='full';anim=a;[...$('anim').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));try{localStorage.setItem('digipin-anim',a)}catch(e){}}
 $('anim').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setAnim(b.dataset.a)});setAnim(anim);
 const ZOF=c=>c.z,ZNOW=()=>map.getZoom();
 /* jump straight to the result: Instant mode, and the Skip button */
@@ -611,11 +617,11 @@ function finishNow(){
 function skipRun(){if(!running)return;++RUN;finishNow()}
 $('skip').addEventListener('click',skipRun);
 /* Simple zoom: one smooth zoom from all of India down to the last level; digits fill in as each level is passed */
-async function simpleShow(id){
-  const L=path.length-1,zl=path.map(p=>ZOF(fit(p.cell,.86)));let next=0;
-  const passTo=z=>{while(next<=L&&z>=zl[next]-.25){lockSlot(next);locked=next+1;prevB=path[next].parent;gridB=path[next].cell;gridA=next<L?1:0;setRung(next);
-    status(`Level ${next+1} of 10 · each cell ≈ <b>${SIZE[next]}</b>`);if(next<L)tone(880+next*90,.04,'square',.03);next++}};
-  let done=false;const f=fly(fit(path[L].cell,L===9?.55:.6),2400+L*380,id,ease.sine).finally(()=>done=true);
+async function simpleShow(id,upto=path.length-1){
+  const L=upto,zl=path.map(p=>ZOF(fit(p.cell,.86)));let next=0;
+  const passTo=z=>{while(next<=L&&z>=zl[next]-.25){lockSlot(next);locked=next+1;prevB=path[next].parent;gridB=path[next].cell;gridA=next<path.length-1?1:0;setRung(next);
+    status(`Level ${next+1} of 10 · each cell ≈ <b>${SIZE[next]}</b>`);if(next<path.length-1)tone(880+next*90,.04,'square',.03);next++}};
+  let done=false;const f=fly(fit(path[L].cell,L===9?.55:L<path.length-1?.86:.6),2400+L*380,id,ease.sine).finally(()=>done=true);
   while(!done){await raf();if(id!==RUN)break;passTo(ZNOW())}
   await f;passTo(99);
 }
