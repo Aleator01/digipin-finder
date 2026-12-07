@@ -59,6 +59,14 @@ ol li em{font-style:normal;text-align:right;white-space:nowrap}
 ol li b{font:700 17px 'Chakra Petch';color:var(--red);text-align:center}
 ol li.on{color:var(--ink);background:light-dark(#fff3cf,#2a2614)}
 ol li.gta em::after{content:" ◆";color:var(--red)}
+.share{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.share .small{font-size:13px;color:var(--mute)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:52px;padding:4px 6px;font-size:14px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.seg button+button{border-left:1px solid var(--line)}
+.seg small{font-size:12px;opacity:.75;margin-top:2px}
+.share pre{margin:0;font:13px/1.45 'Chakra Petch',monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:6px;padding:8px 10px;user-select:all}
+#ci{text-transform:uppercase;font-family:'Chakra Petch',monospace}
 .foot{font-size:13px;color:var(--mute);margin-top:auto}
 @media(max-width:820px){.app{grid-template-columns:minmax(0,1fr);height:auto}.fig{height:64vh;min-height:380px}.side{border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:600px){h1{font-size:28px}.hint{font-size:13px;right:16px;text-align:center}}
@@ -90,6 +98,16 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
       <button id="home">Show all India</button>
       <button id="loc2">Use my location</button>
     </div>
+    <div class="share">
+      <span class="small">Share with</span>
+      <div class="seg" id="prec" role="group" aria-label="Share precision">
+        <button data-n="10" aria-pressed="true">Exact spot<small>≈3.8 m box</small></button>
+        <button data-n="9" aria-pressed="false">Hide last 1<small>≈15 m box</small></button>
+        <button data-n="8" aria-pressed="false">Hide last 2<small>≈60 m box</small></button>
+      </div>
+      <pre id="shareTxt">Find a DIGIPIN first, then share it here.</pre>
+      <div class="row"><button class="pri" id="share" disabled>Share</button><span class="small" id="shareNote"></span></div>
+    </div>
     <div class="row">
       <button id="fast" aria-pressed="false">Fast mode</button>
       <button id="snd" aria-pressed="true">Sound on</button>
@@ -97,6 +115,10 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     <div>
       <label class="small" for="ll">Or type a latitude, longitude</label>
       <form id="f"><input id="ll" placeholder="28.622788, 77.213033" autocomplete="off"><button type="submit">Go</button></form>
+    </div>
+    <div>
+      <label class="small" for="ci">Or enter a DIGIPIN (full or partial)</label>
+      <form id="cf"><input id="ci" placeholder="39J-49L-L8T4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Find</button></form>
     </div>
     <div class="row samples" id="samples"></div>
     <ol id="ladder"></ol>
@@ -129,7 +151,9 @@ function encode(lat,lon){
   }
   return out;
 }
-const fmt=p=>p.slice(0,3).map(x=>x.sym).join('')+'-'+p.slice(3,6).map(x=>x.sym).join('')+'-'+p.slice(6).map(x=>x.sym).join('');
+const fmt=p=>{const s=p.map(x=>x.sym).join('');return[s.slice(0,3),s.slice(3,6),s.slice(6)].filter(Boolean).join('-')};
+const ctr=c=>[(c.minLat+c.maxLat)/2,(c.minLon+c.maxLon)/2];
+const esc=t=>String(t).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 
 /* ---------- map ---------- */
 let layer='map';
@@ -202,6 +226,11 @@ function draw(){
     ctx.strokeStyle='#ffb800';ctx.lineWidth=4;ctx.beginPath();
     for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const px=cx+sx*hw,py=cy+sy*hh;ctx.moveTo(px,py-sy*L);ctx.lineTo(px,py);ctx.lineTo(px-sx*L,py)}
     ctx.stroke();
+  }
+  if(path&&!running){
+    const box=(c,dash)=>{const [x0,y0]=P(c.minLon,c.maxLat),[x1,y1]=P(c.maxLon,c.minLat);if(x1-x0>W*4)return;ctx.save();ctx.setLineDash(dash?[8,6]:[]);ctx.fillStyle='rgba(255,184,0,.22)';ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.strokeStyle='#ffb800';ctx.lineWidth=3;ctx.strokeRect(x0,y0,x1-x0,y1-y0);ctx.restore()};
+    if(path.length<10)box(path[path.length-1].cell,false);
+    else if(prec<10)box(path[prec-1].cell,true);
   }
   if(pin){
     const [x,y]=P(pin[1],pin[0]),h=pinDrop>0?-Math.abs(Math.sin(pinDrop*9))*22*pinDrop:0;
@@ -297,53 +326,97 @@ function part(a,b,k){
 }
 async function push(to,id){const a=cur();for(const k of [1/3,2/3,1])await step(part(a,to,k),id,false)}
 
-async function run(lat,lon){
+let last=null;
+async function run(lat,lon,n=10){
   const id=++RUN;running=true;interact(false);
   if(!AC&&sound){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if(AC&&AC.state==='suspended')AC.resume();
-  path=encode(lat,lon);pin=[lat,lon];locked=0;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
+  last=[lat,lon,n];path=encode(lat,lon).slice(0,n);pin=n===10?[lat,lon]:null;locked=0;$('share').disabled=true;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
   resetPanel();$('copy').disabled=true;$('replay').disabled=false;$('hint').style.opacity=0;hud('');$('vig').style.opacity=0;
   status(`Spinning for <b>${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E</b>…`);
   try{
     const home=fit(B,.94),c=cur();
     if(Math.abs(c.z-home.z)>.08||Math.abs(c.lng-home.lng)>1||Math.abs(c.lat-home.lat)>1)await fly(home,800,id);
-    for(let l=0;l<SWITCH;l++){
+    for(let l=0;l<Math.min(SWITCH,path.length);l++){
       setRung(l);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
       await slot(l,id);await lockCell(l,id);
       prevB=path[l].parent;
-      await fly(fit(path[l].cell),l===0?900:700,id);
-      gridB=path[l].cell;await tween(k=>gridA=k,220,id);
+      await fly(fit(path[l].cell,l===path.length-1?.6:.86),l===0?900:700,id);
+      gridB=path[l].cell;if(l<path.length-1)await tween(k=>gridA=k,220,id);else gridA=0;
       await wait(60,id);
     }
     /* levels 8 to 10: the switch camera pushes in, in short eased steps */
     /* levels 8 to 10: GTA V style switch. One cut per level: 8, then 9, then 10 */
-    status('Switching camera…');$('vig').style.opacity=1;hud('SWITCH');
-    if(!reduce)await tween(k=>fx.gray=.8*k,300,id);
-    for(let l=SWITCH;l<10;l++){
+    if(path.length>SWITCH){status('Switching camera…');$('vig').style.opacity=1;hud('SWITCH');
+    if(!reduce)await tween(k=>fx.gray=.8*k,300,id);}
+    for(let l=SWITCH;l<path.length;l++){
       setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
       brackets={b:path[l].cell,k:2.4};tone(1500,.05,'square',.04);
       await tween(k=>brackets.k=2.4-1.4*k,360,id,ease.out);
       await lockCell(l,id);brackets=null;prevB=path[l].parent;
-      gridB=path[l].cell;gridA=l===9?0:1;
-      await cut(fit(path[l].cell,l===9?.55:.86),id);
+      gridB=path[l].cell;gridA=l===path.length-1?0:1;
+      await cut(fit(path[l].cell,l===path.length-1?.55:.86),id);
     }
     $('vig').style.opacity=0;hud('');fx.gray=0;
     $('flash').style.transition='none';$('flash').style.opacity=.8;await raf();
     $('flash').style.transition='opacity .6s';$('flash').style.opacity=0;
     tone(660,.12,'triangle',.08);setTimeout(()=>tone(990,.25,'triangle',.08),110);
     await tween(k=>pinDrop=1-k,700,id,t=>t);pinDrop=0;
-    running=false;interact(true);setRung(-1);locked=10;
-    status(`<b>${fmt(path)}</b> is the DIGIPIN for ${lat.toFixed(6)}°N, ${lon.toFixed(6)}°E. The pin sits inside a ≈3.8 m square.${acc?` Your device reports its location is accurate to about ${Math.round(acc)} m.`:''}`);
-    $('copy').disabled=false;
+    running=false;interact(true);setRung(-1);locked=path.length;
+    status(`${doneMsg()}${acc?` Your device reports its location is accurate to about ${Math.round(acc)} m.`:''}`);
+    $('copy').disabled=false;afterDone();
   }catch(e){if(e!==0)throw e}
 }
 let acc=null;
-function pick(lat,lon,a=null){
+function pick(lat,lon,a=null,n=10){
   acc=a;
   if(!(lat>=B.minLat&&lat<=B.maxLat&&lon>=B.minLon&&lon<=B.maxLon)){status('That spot is outside the DIGIPIN area (2.5–38.5°N, 63.5–99.5°E). Try somewhere in India.');return}
   if(innerWidth<=820&&fig.getBoundingClientRect().top<-40)fig.scrollIntoView({behavior:reduce?'auto':'smooth'});
-  run(lat,lon);
+  run(lat,lon,n);
 }
+
+
+/* ---------- share, privacy, enter a code ---------- */
+let prec=10;
+function doneMsg(){
+  const n=path.length,c=ctr(path[n-1].cell);
+  return n===10&&pin?`<b>${fmt(path)}</b> is the DIGIPIN for ${pin[0].toFixed(6)}°N, ${pin[1].toFixed(6)}°E. The pin sits inside a ≈3.8 m square.`
+    :`<b>${fmt(path)}</b> covers a box about ${SIZE[n-1]} across, centred on ${c[0].toFixed(6)}°N, ${c[1].toFixed(6)}°E.`;
+}
+function shareCode(){const n=path.length===10?prec:path.length;return{n,p:path.slice(0,n)}}
+function shareText(){
+  const {n,p}=shareCode(),c=ctr(p[n-1].cell),code=fmt(p);
+  const page=/^https?:$/.test(location.protocol)&&!false?`\nOpen in DIGIPIN finder: ${location.href.split('#')[0]}#${code.replace(/-/g,'')}`:'';
+  return `My DIGIPIN: ${code}`+(n<10?` (general area, a box about ${SIZE[n-1]} across)`:'')+
+    `\nMap: https://www.google.com/maps?q=${c[0].toFixed(6)},${c[1].toFixed(6)}`+page;
+}
+function afterDone(){$('share').disabled=false;$('shareNote').textContent='';refreshShare()}
+function refreshShare(){
+  [...$('prec').children].forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===prec);b.disabled=!!path&&path.length<10&&+b.dataset.n!==10});
+  if(!path||running)return;
+  $('shareTxt').textContent=shareText();
+}
+$('prec').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;prec=+b.dataset.n;refreshShare();
+  if(path&&path.length===10&&!running){const id=++RUN;fly(fit(path[prec-1].cell,prec===10?.55:.7),700,id).catch(()=>{})}});
+$('share').addEventListener('click',async()=>{
+  const text=shareText();
+  if(navigator.share&&!false){try{await navigator.share({title:'My DIGIPIN',text});$('shareNote').textContent='Shared.';return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text);$('shareNote').textContent='Copied. Paste it anywhere to share.'}
+  catch(e){$('shareNote').textContent='Copying was blocked. Select the text above to copy it.'}
+});
+function decode(str){
+  const s=String(str).toUpperCase().replace(/[\s-]/g,'');
+  if(!s)return{err:'Type a DIGIPIN, for example 39J-49L-L8T4.'};
+  if(s.length>10)return{err:'A DIGIPIN has at most 10 characters.'};
+  const bad=[...s].find(ch=>!POS[ch]);
+  if(bad)return{err:`“${esc(bad)}” is not used in DIGIPINs. They only use 2–9, C, F, J, K, L, M, P and T.`};
+  let b={...B};
+  for(const ch of s){const [r,c]=POS[ch],dLat=(b.maxLat-b.minLat)/4,dLon=(b.maxLon-b.minLon)/4;b={minLat:b.maxLat-(r+1)*dLat,maxLat:b.maxLat-r*dLat,minLon:b.minLon+c*dLon,maxLon:b.minLon+(c+1)*dLon}}
+  return{n:s.length,lat:(b.minLat+b.maxLat)/2,lon:(b.minLon+b.maxLon)/2};
+}
+function findCode(str){const d=decode(str);if(d.err){status(d.err);return false}pick(d.lat,d.lon,null,d.n);return true}
+$('cf').addEventListener('submit',e=>{e.preventDefault();findCode($('ci').value)});
+{let started=false;const go=()=>{if(started)return;started=true;const h=decodeURIComponent(location.hash.slice(1));if(h&&!decode(h).err){$('ci').value=h;findCode(h)}};map.once('load',go);setTimeout(go,3000)}
 
 /* ---------- input ---------- */
 map.on('mousemove',e=>{
@@ -367,7 +440,7 @@ function locate(){
     {enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
 $('loc').onclick=locate;$('loc2').onclick=locate;
-$('replay').addEventListener('click',()=>pin&&pick(pin[0],pin[1],acc));
+$('replay').addEventListener('click',()=>last&&pick(last[0],last[1],acc,last[2]));
 $('home').addEventListener('click',async()=>{const id=++RUN;running=false;interact(true);fx.gray=fx.blur=0;brackets=lockFx=null;$('vig').style.opacity=0;hud('');gridB=B;prevB=null;gridA=1;try{await fly(fit(B,.94),1000,id)}catch(e){}});
 $('copy').addEventListener('click',async()=>{const t=fmt(path);try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy DIGIPIN',1500)}catch(e){status(`Copy was blocked here. Your code is <b>${t}</b>; select it to copy.`)}});
 $('fast').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);SP=on?.4:(reduce?.25:1)});
