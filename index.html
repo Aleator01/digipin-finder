@@ -31,6 +31,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .read{position:absolute;left:16px;bottom:14px;z-index:5;font:500 13px 'Chakra Petch',monospace;background:var(--card);padding:4px 10px;border-radius:6px;border:1px solid var(--line);pointer-events:none;white-space:nowrap}
 .runbar{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:6;display:flex;gap:8px}
 .runbar[hidden],.runbar button[hidden]{display:none}
+@media(max-width:1180px){.runbar{bottom:86px}}
 .runbar button{font-weight:600;padding:8px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.2);background:var(--ink);color:var(--card);border:0}
 .bm{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .bm li{display:flex;gap:6px;align-items:stretch}
