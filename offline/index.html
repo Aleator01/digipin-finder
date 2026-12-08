@@ -91,6 +91,13 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
 #ladder li em{font-size:16px;color:var(--mute)}
 #ladder li b{font-size:28px}
 #ladder li.on{background:light-dark(#fff3cf,#2a2614)}
+.fieldnote{display:block;min-height:0;margin-top:4px;color:var(--red);font-size:13px;line-height:1.4}
+.fieldnote:empty{display:none}
+.fieldnote mark{background:var(--red);color:#fff;border-radius:3px;padding:0 3px;margin:0 1px;font-weight:700}
+.fieldnote .tip{color:var(--mute)}
+input.bad{border-color:var(--red)!important;outline-color:var(--red)}
+.scalebar{position:absolute;left:16px;bottom:46px;z-index:5;pointer-events:none;font:600 11px 'Chakra Petch',monospace;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.scalebar svg{display:block;overflow:visible}
 .chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 #anim.rnd button{opacity:.55}
 .chk input{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 18px;accent-color:var(--red)}
@@ -133,6 +140,7 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     <div class="runbar" id="runbar" hidden><button id="stop" aria-label="Stop the animation">■ Stop</button><button id="skip" aria-label="Skip to the result">Skip ▸▸</button><button id="replay2" aria-label="Replay the animation" hidden>↻ Replay</button><button id="clear2" aria-label="Clear the marker">✕ Clear marker</button></div>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
     <div class="read" id="read">—</div>
+    <div class="scalebar" id="scale" aria-hidden="true"></div>
   </div>
   <aside class="side">
     <div>
@@ -156,11 +164,13 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
     </div>
     <div>
       <label class="small" for="ll">Or type a latitude, longitude</label>
-      <form id="f"><input id="ll" placeholder="28.622788, 77.213033" autocomplete="off"><button type="submit">Go</button></form>
+      <form id="f"><input id="ll" placeholder="28.622788, 77.213033" autocomplete="off" inputmode="decimal" maxlength="24"><button type="submit">Go</button></form>
+      <div class="small fieldnote" id="llNote" aria-live="polite"></div>
     </div>
     <div>
       <label class="small" for="ci">Or enter a DIGIPIN (full or partial)</label>
-      <form id="cf"><input id="ci" placeholder="39J-49L-L8T4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Find</button></form>
+      <form id="cf"><input id="ci" placeholder="39J-49L-L8T4" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Find</button></form>
+      <div class="small fieldnote" id="ciNote" aria-live="polite"></div>
     </div>
     <div class="row samples" id="samples"></div>
     <details class="share fold">
@@ -194,13 +204,13 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
       </div>
       <div>
         <span class="small" style="font-size:13px;color:var(--mute)">Animation</span>
-        <label class="chk" style="margin:4px 0 6px"><input type="checkbox" id="rndChk" checked> Random (a different style each time, never Instant)</label>
-        <div class="seg seg2" id="anim" role="group" aria-label="Animation">
-          <button data-a="full" aria-pressed="true">Full show<small>spin + switch</small></button>
+        <div class="seg" id="anim" role="group" aria-label="Animation">
+          <button data-a="spin" aria-pressed="true">Spin<small>slot spin</small></button>
           <button data-a="simple" aria-pressed="false">Simple zoom<small>straight in</small></button>
-          <button data-a="zoomswitch" aria-pressed="false">Simple zoom + switch<small>zoom, then switch</small></button>
           <button data-a="instant" aria-pressed="false">Instant<small>no animation</small></button>
         </div>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" id="swChk" checked> Switch style (camera cuts for levels 5–8)</label>
+        <label class="chk" style="margin-top:6px"><input type="checkbox" id="rndChk" checked> Random (Spin or Simple zoom, a different one each time)</label>
       </div>
       <div>
         <span class="small" style="font-size:13px;color:var(--mute)">Map pointer</span>
@@ -339,7 +349,7 @@ function drawGrid(b,alpha,labels){
     const lt=labels?light[r][c]:0,X=x0+c*cw,Y=y0+r*ch;
     if(lt>.02){ctx.fillStyle=`rgba(255,184,0,${.72*lt})`;ctx.fillRect(X,Y,cw,ch)}
     if(labels&&lockFx&&lockFx.r===r&&lockFx.c===c){const on=Math.floor(lockFx.t/90)%2===0||lockFx.t>540;ctx.fillStyle=on?'rgba(200,16,46,.55)':'rgba(255,184,0,.5)';ctx.fillRect(X,Y,cw,ch)}
-    if(labels&&hover&&hover.r===r&&hover.c===c&&!running){ctx.fillStyle='rgba(200,16,46,.14)';ctx.fillRect(X,Y,cw,ch)}
+    if(labels&&hover&&hover.r===r&&hover.c===c&&!running&&w<ctx.canvas.clientWidth*.45&&h<ctx.canvas.clientHeight*.45){ctx.fillStyle='rgba(200,16,46,.14)';ctx.fillRect(X,Y,cw,ch)}
   }
   ctx.strokeStyle=pal.grid;ctx.lineWidth=1.25;ctx.beginPath();
   for(let i=1;i<4;i++){ctx.moveTo(x0+i*cw,y0);ctx.lineTo(x0+i*cw,y1);ctx.moveTo(x0,y0+i*ch);ctx.lineTo(x1,y0+i*ch)}
@@ -409,7 +419,7 @@ function frame(){
   }
   const now=performance.now(),decay=.88**((now-(window.__lt||now))/16.7);window.__lt=now;
   for(const r of light)for(let c=0;c<4;c++)r[c]*=decay;
-  requestAnimationFrame(frame);
+  updScale();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
@@ -516,7 +526,7 @@ async function run(lat,lon,n=10){
   swDecode();swStop();camFx=null;
   last=[lat,lon,n];path=encode(lat,lon).slice(0,n);pin=n===10?[lat,lon]:null;locked=0;$('share').disabled=$('copyCode').disabled=$('copyText').disabled=true;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
   resetPanel();$('copy').disabled=true;$('replay').disabled=false;$('hint').style.opacity=0;hud('');$('vig').style.opacity=0;
-  status(`Spinning for <b>${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E</b>…`);
+  status(`Finding the DIGIPIN for <b>${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E</b>…`);
   $('bmSave').disabled=true;
   if(A==='instant'){finishNow();return}
   try{
@@ -525,8 +535,8 @@ async function run(lat,lon,n=10){
     if(A==='simple')await simpleShow(id);else{
     /* Simple zoom + switch: one smooth zoom through levels 1 to 4, then the switch and glide as in Full show */
     if(A==='zoomswitch')await simpleShow(id,Math.min(SWITCH,path.length)-1);
-    else for(let l=0;l<Math.min(SWITCH,path.length);l++){
-      setRung(l);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
+    else for(let l=0;l<Math.min(A==='spinonly'?SWITCH+GTA_N:SWITCH,path.length);l++){
+      setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);
       await slot(l,id);await lockCell(l,id);
       prevB=path[l].parent;
       await fly(fit(path[l].cell,l===path.length-1?.6:.86),l===0?850:620,id);
@@ -534,11 +544,11 @@ async function run(lat,lon,n=10){
       await wait(60,id);
     }
     /* levels 8 to 10: GTA V style switch. One cut per level: 8, then 9, then 10 */
-    if(path.length>SWITCH){
+    if(A!=='spinonly'&&path.length>SWITCH){
       status('Switching camera…');$('vig').style.opacity=1;hud('SWITCH');
       if(!reduce)await tween(k=>fx.gray=.8*k,300,id);
       /* level 6 is picked before the sound starts, so its cut lands on the first hit */
-      const pickIt=async(l,fast)=>{setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
+      const pickIt=async(l,fast)=>{setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);
         brackets={b:path[l].cell,k:2.4};tone(1500,.05,'square',.04);
         await tween(k=>brackets.k=2.4-1.4*k,fast?200:360,id,ease.out);await lockCell(l,id,fast?260:420);brackets=null};
       await pickIt(SWITCH,false);
@@ -559,7 +569,7 @@ async function run(lat,lon,n=10){
     }
     /* levels 9 and 10: a smooth glide into each cell, with the cell lit up before and during the move */
     for(let l=SWITCH+GTA_N;l<path.length;l++){
-      setRung(l);status(`Level ${l+1} of 10 · each cell ≈ <b>${SIZE[l]}</b>`);
+      setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);
       hl={b:path[l].cell,t:performance.now()};
       await lockCell(l,id,360);prevB=path[l].parent;
       await fly(fit(path[l].cell,l===path.length-1?.55:.86),1300,id,ease.io);
@@ -637,6 +647,43 @@ function decode(str){
   return{n:s.length,lat:(b.minLat+b.maxLat)/2,lon:(b.minLon+b.maxLon)/2};
 }
 function findCode(str){const d=decode(str);if(d.err){status(d.err);return false}pick(d.lat,d.lon,d.n);return true}
+
+/* ---------- input checks ---------- */
+const DP_OK=ch=>!!POS[ch];
+function fmtDp(raw){const t=raw.toUpperCase().replace(/[\s-]/g,'').slice(0,10);return t.length>6?t.slice(0,3)+'-'+t.slice(3,6)+'-'+t.slice(6):t.length>3?t.slice(0,3)+'-'+t.slice(3):t}
+function ciCheck(){const v=$('ci').value,n=$('ciNote'),bad=[...v].some(ch=>ch!=='-'&&!DP_OK(ch));
+  if(bad)n.innerHTML='Not allowed in a DIGIPIN: '+[...v].map(ch=>ch==='-'||DP_OK(ch)?esc(ch):`<mark>${esc(ch)}</mark>`).join('')+' <span class="tip">Use only 2–9 and C F J K L M P T.</span>';
+  else n.textContent='';
+  $('ci').classList.toggle('bad',bad);return !bad}
+$('ci').addEventListener('input',()=>{const el=$('ci'),pos=el.selectionStart==null?el.value.length:el.selectionStart,before=el.value.slice(0,pos).replace(/[\s-]/g,'').length;
+  const v=fmtDp(el.value);if(v!==el.value){el.value=v;let i=0,k=0;while(i<v.length&&k<Math.min(before,10)){if(v[i]!=='-')k++;i++}if(v[i]==='-'&&k>0&&k<v.replace(/-/g,'').length)i++;try{el.setSelectionRange(i,i)}catch(e){}}
+  ciCheck()});
+$('cf').addEventListener('submit',e=>{if(!ciCheck()){e.preventDefault();e.stopImmediatePropagation();$('ci').focus()}},true);
+const LL_LIM=[['Latitude',B.minLat,B.maxLat],['Longitude',B.minLon,B.maxLon]];
+const canBe=(t,lo,hi)=>{if(t.includes('.')){const ip=parseInt(t,10)||0;return ip+1>lo&&ip<=hi}for(let k=0;k<3;k++){const a=+t*10**k,b=(+t+1)*10**k;if(b>lo&&a<=hi)return true}return false};
+function llCheck(final){const v=$('ll').value,nums=[...v.matchAll(/\d+(?:\.\d*)?|\.\d+/g)],errs=[];
+  nums.slice(0,2).forEach((m,i)=>{const [name,lo,hi]=LL_LIM[i],t=m[0],x=+t,done=final||i===0&&/[\s,]/.test(v.slice(m.index+t.length));
+    if(done?!(x>=lo&&x<=hi):!canBe(t,lo,hi))errs.push(`${name} must be between ${lo} and ${hi} (the DIGIPIN area), you typed <mark>${esc(t)}</mark>.`)});
+  if(final&&!errs.length&&nums.length!==2)errs.push('Type two numbers: latitude, then longitude. For example 28.622788, 77.213033.');
+  if(nums.length>2)errs.push('Only two numbers please: latitude, then longitude.');
+  $('llNote').innerHTML=errs.join('<br>');$('ll').classList.toggle('bad',errs.length>0);return !errs.length}
+$('ll').addEventListener('input',()=>{const el=$('ll'),pos=el.selectionStart==null?el.value.length:el.selectionStart;
+  /* only digits, one dot per number, comma or space between, at most 6 decimals */
+  const clean=t=>t.replace(/[^\d.,\s]/g,'').replace(/(\d*\.)([\d.]*)/g,(m,a,b)=>a+b.replace(/\./g,'').slice(0,6));
+  const v=clean(el.value);if(v!==el.value){const p=clean(el.value.slice(0,pos)).length;el.value=v;try{el.setSelectionRange(p,p)}catch(e){}}
+  llCheck(false)});
+$('ll').addEventListener('blur',()=>{if($('ll').value.trim())llCheck(true)});
+$('f').addEventListener('submit',e=>{if(!llCheck(true)){e.preventDefault();e.stopImmediatePropagation()}},true);
+/* ---------- scale bar: km and m only ---------- */
+let scaleKey='';
+function updScale(){
+  let mpp;
+  mpp=111320/cam.s;
+  if(!(mpp>0))return;
+  const max=mpp*120,p=10**Math.floor(Math.log10(max)),nice=[5,2,1].map(f=>f*p).find(x=>x<=max)||p,px=Math.round(nice/mpp);
+  const f=m=>m>=1000?`${+(m/1000).toFixed(2)}`:`${+m.toFixed(1)}`,unit=nice>=1000?'km':'m',key=nice+'|'+px;if(key===scaleKey)return;scaleKey=key;
+  const half=nice/2,hl=nice>=1000&&half<1000?`${+(half/1000).toFixed(2)}`:f(half);
+  $('scale').innerHTML=`<svg width="${px+40}" height="26"><g fill="currentColor" stroke="none"><text x="0" y="10" text-anchor="middle">0</text><text x="${px/2}" y="10" text-anchor="middle">${hl}</text><text x="${px}" y="10" text-anchor="start" dx="-4">${f(nice)} ${unit}</text></g><path d="M.5 14V22H${px+.5}V14M${px/2+.5} 17V22" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M.5 14V22H${px+.5}V14M${px/2+.5} 17V22" fill="none" stroke="#222" stroke-width="1.6"/></svg>`}
 $('cf').addEventListener('submit',e=>{e.preventDefault();findCode($('ci').value)});
 setTimeout(()=>{const h=decodeURIComponent(location.hash.slice(1));if(h&&!decode(h).err){$('ci').value=h;findCode(h)}},400);
 
@@ -671,7 +718,7 @@ fig.addEventListener('pointerup',e=>{
   if(drag&&!drag.moved){const r=fig.getBoundingClientRect(),[lon,lat]=U(e.clientX-r.left,e.clientY-r.top);pick(lat,lon)}
   drag=null;
 });
-fig.addEventListener('wheel',e=>{
+fig.addEventListener('wheel',e=>{hover=null;
   if(running)return;e.preventDefault();
   const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,[lon,lat]=U(px,py);
   cam.s=Math.max(5,Math.min(5e7,cam.s*Math.exp(-e.deltaY*.0015)));
@@ -684,13 +731,16 @@ $('zin').onclick=()=>zoomBy(2);$('zout').onclick=()=>zoomBy(.5);
 var showLabels=true;try{showLabels=localStorage.getItem('digipin-labels')!=='off'}catch(e){}
 $('lblChk').checked=showLabels;$('lblChk').addEventListener('change',e=>{showLabels=e.target.checked;try{localStorage.setItem('digipin-labels',showLabels?'on':'off')}catch(e){}});
 /* ---------- animation style, skip, saved places ---------- */
-var anim='full';try{anim=localStorage.getItem('digipin-anim')||'full'}catch(e){}
-function setAnim(a){if(!['full','simple','zoomswitch','instant'].includes(a))a='full';anim=a;[...$('anim').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));try{localStorage.setItem('digipin-anim',a)}catch(e){}}
+var anim='spin';try{anim=({full:'spin',zoomswitch:'simple'})[localStorage.getItem('digipin-anim')]||localStorage.getItem('digipin-anim')||'spin'}catch(e){}
+function setAnim(a){if(!['spin','simple','instant'].includes(a))a='spin';anim=a;[...$('anim').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));try{localStorage.setItem('digipin-anim',a)}catch(e){}}
 $('anim').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setAnim(b.dataset.a);if(animRnd)setRnd(false)}});setAnim(anim);
 var animRnd=true;try{animRnd=localStorage.getItem('digipin-anim-random')!=='0'}catch(e){}
 function setRnd(v){animRnd=!!v;$('rndChk').checked=animRnd;$('anim').classList.toggle('rnd',animRnd);try{localStorage.setItem('digipin-anim-random',animRnd?'1':'0')}catch(e){}}
 $('rndChk').addEventListener('change',e=>setRnd(e.target.checked));setRnd(animRnd);
-function runAnim(){return animRnd?['full','simple','zoomswitch'][Math.floor(Math.random()*3)]:anim}
+var animSw=true;try{animSw=localStorage.getItem('digipin-switch')!=='0'}catch(e){}
+$('swChk').checked=animSw;$('swChk').addEventListener('change',e=>{animSw=e.target.checked;try{localStorage.setItem('digipin-switch',animSw?'1':'0')}catch(e){}});
+/* the style for one run: instant, full (spin + switch), spinonly, zoomswitch (simple + switch) or simple */
+function runAnim(){const st=animRnd?['spin','simple'][Math.floor(Math.random()*2)]:anim;return st==='instant'?'instant':st==='spin'?(animSw?'full':'spinonly'):(animSw?'zoomswitch':'simple')}
 const ZOF=c=>Math.log2(c.s),ZNOW=()=>Math.log2(cam.s);
 /* jump straight to the result: Instant mode, and the Skip button */
 function finishNow(){
@@ -706,7 +756,7 @@ $('skip').addEventListener('click',skipRun);
 async function simpleShow(id,upto=path.length-1){
   const L=upto,zl=path.map(p=>ZOF(fit(p.cell,.86)));let next=0;
   const passTo=z=>{while(next<=L&&z>=zl[next]-.25){lockSlot(next);locked=next+1;prevB=path[next].parent;gridB=path[next].cell;gridA=next<path.length-1?1:0;setRung(next);
-    status(`Level ${next+1} of 10 · each cell ≈ <b>${SIZE[next]}</b>`);if(next<path.length-1)tone(880+next*90,.04,'square',.03);next++}};
+    hud(`LEVEL ${next+1} · ${SIZE[next]}`);if(next<path.length-1)tone(880+next*90,.04,'square',.03);next++}};
   let done=false;const f=fly(fit(path[L].cell,L===9?.55:L<path.length-1?.86:.6),2400+L*380,id,ease.sine).finally(()=>done=true);
   while(!done){await raf();if(id!==RUN)break;passTo(ZNOW())}
   await f;passTo(99);
