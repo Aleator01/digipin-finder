@@ -34,6 +34,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .runbar button{font-weight:600;padding:8px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.2);background:var(--ink);color:var(--card);border:0}
 .bm{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .bm li{display:flex;gap:6px;align-items:stretch}
+.bm li.flash button.go{outline:2px solid var(--red);outline-offset:1px}
 .bm li.none{font-size:13px;color:var(--mute)}
 .bm .go{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:4px 12px}
 .bm .go b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -185,11 +186,13 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
       <div class="row"><button class="pri" id="share" disabled>Share</button><button id="copyCode" disabled>Copy code</button><button id="copyText" disabled>Copy message</button></div>
       <span class="small" id="shareNote" aria-live="polite"></span>
     </details>
-    <div class="share" id="saved">
-      <span class="small">Saved places (kept in this browser)</span>
+    <details class="share fold" id="saved">
+      <summary>Saved places</summary>
+      <span class="small">Kept in this browser</span>
       <form id="bmf"><input id="bmName" placeholder="Name this place" maxlength="40" autocomplete="off" aria-label="Name for the saved place"><button type="submit" id="bmSave" disabled>Save</button></form>
+      <span class="small" id="bmNote" aria-live="polite" style="color:var(--red)"></span>
       <ul class="bm" id="bmList"></ul>
-    </div>
+    </details>
     <details class="share fold" id="recent">
       <summary>Recent history</summary>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="small">Recent (last 20)</span><button id="histClear" style="min-height:32px;padding:0 10px;font-size:13px">Clear history</button></div>
@@ -764,7 +767,13 @@ async function simpleShow(id,upto=path.length-1){
 let bms=[];try{bms=JSON.parse(localStorage.getItem('digipin-bookmarks')||'[]');if(!Array.isArray(bms))bms=[]}catch(e){bms=[]}
 const bmStore=()=>{try{localStorage.setItem('digipin-bookmarks',JSON.stringify(bms))}catch(e){}};
 function bmRender(){$('bmList').innerHTML=bms.length?bms.map((b,i)=>`<li><button class="go" data-i="${i}" title="Go to ${esc(b.code)}"><b>${esc(b.name)}</b><small>${esc(b.code)}${b.place?' · '+esc(b.place.full):''}</small></button><button class="ren" data-i="${i}" aria-label="Rename ${esc(b.name)}" title="Rename">✎</button><button class="del" data-i="${i}" aria-label="Delete ${esc(b.name)}" title="Delete">×</button></li>`).join(''):'<li class="none">Nothing saved yet. Find a DIGIPIN, then name it and press Save.</li>'}
+/* the same spot is saved once: same level and coordinates within about 0.1 m (so finer coordinates later still count as different places) */
+const bmSame=(b,lat,lon,n)=>b.n===n&&Math.abs(b.lat-lat)<1e-6&&Math.abs(b.lon-lon)<1e-6;
+function bmDup(lat,lon,n){const i=bms.findIndex(b=>bmSame(b,lat,lon,n));if(i<0)return false;
+  $('saved').open=true;bmRender();const li=$('bmList').children[i];if(li){li.classList.add('flash');li.scrollIntoView({block:'nearest'});setTimeout(()=>li.classList.remove('flash'),1800)}
+  $('bmNote').textContent=`Already saved as “${bms[i].name}”.`;setTimeout(()=>$('bmNote').textContent='',4000);return true}
 $('bmf').addEventListener('submit',e=>{e.preventDefault();if(!path||running||!last)return;const code=fmt(path);
+  if(bmDup(last[0],last[1],last[2]))return;$('bmNote').textContent='';
   bms.unshift({name:$('bmName').value.trim()||curPlace&&curPlace.code===code&&curPlace.title||code,code,lat:last[0],lon:last[1],n:last[2],place:curPlace&&curPlace.code===code?curPlace:null});bmStore();bmRender();$('bmName').value=''});
 $('bmList').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=+t.dataset.i,b=bms[i];if(!b)return;
   if(t.classList.contains('go'))pick(b.lat,b.lon,b.n);
@@ -883,7 +892,7 @@ function histAdd(){if(!path||!last)return;const code=fmt(path);hist=hist.filter(
   hist.unshift({code,lat:last[0],lon:last[1],n:last[2],t:Date.now()});hist=hist.slice(0,20);histStore();histRender()}
 $('histList').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const h=hist[+t.dataset.i];if(!h)return;
   if(t.classList.contains('go'))pick(h.lat,h.lon,h.n);
-  else if(t.classList.contains('sv')){if(!bms.some(b=>b.code===h.code))bms.unshift({name:h.place&&h.place.title||h.code,code:h.code,lat:h.lat,lon:h.lon,n:h.n,place:h.place||null});bmStore();bmRender();t.textContent='★';t.title='Saved'}});
+  else if(t.classList.contains('sv')){if(!bms.some(b=>bmSame(b,h.lat,h.lon,h.n)))bms.unshift({name:h.place&&h.place.title||h.code,code:h.code,lat:h.lat,lon:h.lon,n:h.n,place:h.place||null});bmStore();bmRender();t.textContent='★';t.title='Saved'}});
 $('histClear').addEventListener('click',()=>{hist=[];histStore();histRender()});
 histRender();
 function stopRun(){if(!running)return;++RUN;swStop(true);swQuiet=false;running=false;camFx=null;hl=null;fx.gray=fx.blur=0;fx.bright=1;brackets=lockFx=null;

@@ -35,6 +35,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .runbar button{font-weight:600;padding:8px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.2);background:var(--ink);color:var(--card);border:0}
 .bm{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .bm li{display:flex;gap:6px;align-items:stretch}
+.bm li.flash button.go{outline:2px solid var(--red);outline-offset:1px}
 .bm li.none{font-size:13px;color:var(--mute)}
 .bm .go{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:4px 12px}
 .bm .go b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -107,6 +108,9 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
 input.bad{border-color:var(--red)!important;outline-color:var(--red)}
 .scalebar{position:absolute;left:16px;bottom:46px;z-index:5;pointer-events:none;font:600 11px 'Chakra Petch',monospace;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
 .scalebar svg{display:block;overflow:visible}
+.maplibregl-ctrl.maplibregl-ctrl-attrib{background:rgba(255,255,255,.45)!important;backdrop-filter:blur(2px)}
+.maplibregl-ctrl-attrib.maplibregl-compact-show,.maplibregl-ctrl-attrib-inner{background:transparent!important}
+.maplibregl-ctrl-attrib-inner,.maplibregl-ctrl-attrib-inner a{color:rgba(0,0,0,.75)}
 .chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 #anim.rnd button{opacity:.55}
 .chk input{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 18px;accent-color:var(--red)}
@@ -197,11 +201,13 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
       <div class="row"><button class="pri" id="share" disabled>Share</button><button id="copyCode" disabled>Copy code</button><button id="copyText" disabled>Copy message</button></div>
       <span class="small" id="shareNote" aria-live="polite"></span>
     </details>
-    <div class="share" id="saved">
-      <span class="small">Saved places (kept in this browser)</span>
+    <details class="share fold" id="saved">
+      <summary>Saved places</summary>
+      <span class="small">Kept in this browser</span>
       <form id="bmf"><input id="bmName" placeholder="Name this place" maxlength="40" autocomplete="off" aria-label="Name for the saved place"><button type="submit" id="bmSave" disabled>Save</button></form>
+      <span class="small" id="bmNote" aria-live="polite" style="color:var(--red)"></span>
       <ul class="bm" id="bmList"></ul>
-    </div>
+    </details>
     <details class="share fold" id="recent">
       <summary>Recent history</summary>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="small">Recent (last 20)</span><button id="histClear" style="min-height:32px;padding:0 10px;font-size:13px">Clear history</button></div>
@@ -289,11 +295,18 @@ function style(){
   if(layer==='map'&&prov==='ofm')return `https://tiles.openfreemap.org/styles/${dark()?'dark':'liberty'}`;
   if(layer==='map')return `https://tiles.versatiles.org/assets/styles/${dark()?'eclipse':'colorful'}/style.json`;
   return{version:8,sources:{base:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,
-    attribution:'© Esri, Maxar, Earthstar Geographics'}},layers:[{id:'base',type:'raster',source:'base'}]};
+    attribution:'© Esri, Maxar, Earthstar Geographics'},
+    labels:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Labels © Esri'}},
+    layers:[{id:'base',type:'raster',source:'base'},{id:'labels',type:'raster',source:'labels'}]};
 }
 const map=new maplibregl.Map({container:'map',style:style(),bounds:[[B.minLon,B.minLat],[B.maxLon,B.maxLat]],fitBoundsOptions:{padding:20},
   maxZoom:24,minZoom:2,dragRotate:false,pitchWithRotate:false,renderWorldCopies:false,attributionControl:{compact:true}});
 map.touchZoomRotate.disableRotation();
+/* map credits shown open by default (MapLibre folds them away after a drag); if you close them, they stay closed */
+{let attrClosed=false;const att=()=>document.querySelector('.maplibregl-ctrl-attrib');
+  const keep=()=>{const a=att();if(a&&!attrClosed&&!a.classList.contains('maplibregl-compact-show')){a.classList.add('maplibregl-compact-show');a.setAttribute('open','')}};
+  map.on('load',keep);map.on('dragend',()=>setTimeout(keep,0));map.on('resize',()=>setTimeout(keep,0));map.on('styledata',()=>setTimeout(keep,0));
+  document.addEventListener('click',e=>{if(e.target.closest('.maplibregl-ctrl-attrib-button'))setTimeout(()=>{const a=att();attrClosed=!!a&&!a.classList.contains('maplibregl-compact-show')},0)},true)}
 map.on('load',()=>$('hint').textContent='Click anywhere in India');
 function syncLayerUI(){$('lyMap').setAttribute('aria-pressed',layer==='map');$('lySat').setAttribute('aria-pressed',layer==='sat');
   const sat=$('lySat');sat.disabled=prov==='vt';sat.title=prov==='vt'?'Satellite is only available with OpenFreeMap as the map provider':'Esri satellite imagery';
@@ -789,7 +802,13 @@ async function simpleShow(id,upto=path.length-1){
 let bms=[];try{bms=JSON.parse(localStorage.getItem('digipin-bookmarks')||'[]');if(!Array.isArray(bms))bms=[]}catch(e){bms=[]}
 const bmStore=()=>{try{localStorage.setItem('digipin-bookmarks',JSON.stringify(bms))}catch(e){}};
 function bmRender(){$('bmList').innerHTML=bms.length?bms.map((b,i)=>`<li><button class="go" data-i="${i}" title="Go to ${esc(b.code)}"><b>${esc(b.name)}</b><small>${esc(b.code)}${b.place?' · '+esc(b.place.full):''}</small></button><button class="ren" data-i="${i}" aria-label="Rename ${esc(b.name)}" title="Rename">✎</button><button class="del" data-i="${i}" aria-label="Delete ${esc(b.name)}" title="Delete">×</button></li>`).join(''):'<li class="none">Nothing saved yet. Find a DIGIPIN, then name it and press Save.</li>'}
+/* the same spot is saved once: same level and coordinates within about 0.1 m (so finer coordinates later still count as different places) */
+const bmSame=(b,lat,lon,n)=>b.n===n&&Math.abs(b.lat-lat)<1e-6&&Math.abs(b.lon-lon)<1e-6;
+function bmDup(lat,lon,n){const i=bms.findIndex(b=>bmSame(b,lat,lon,n));if(i<0)return false;
+  $('saved').open=true;bmRender();const li=$('bmList').children[i];if(li){li.classList.add('flash');li.scrollIntoView({block:'nearest'});setTimeout(()=>li.classList.remove('flash'),1800)}
+  $('bmNote').textContent=`Already saved as “${bms[i].name}”.`;setTimeout(()=>$('bmNote').textContent='',4000);return true}
 $('bmf').addEventListener('submit',e=>{e.preventDefault();if(!path||running||!last)return;const code=fmt(path);
+  if(bmDup(last[0],last[1],last[2]))return;$('bmNote').textContent='';
   bms.unshift({name:$('bmName').value.trim()||curPlace&&curPlace.code===code&&curPlace.title||code,code,lat:last[0],lon:last[1],n:last[2],place:curPlace&&curPlace.code===code?curPlace:null});bmStore();bmRender();$('bmName').value=''});
 $('bmList').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=+t.dataset.i,b=bms[i];if(!b)return;
   if(t.classList.contains('go'))pick(b.lat,b.lon,null,b.n);
@@ -801,28 +820,33 @@ $('bmList').addEventListener('click',e=>{const t=e.target.closest('button');if(!
 bmRender();
 /* ---------- place search (Photon as you type, Nominatim on Enter; both keyless, limited to India) and fair-use limits ---------- */
 /* one shared limiter for every call to the free map services: at most one request a second from this page */
+/* every call to a free service gives up after a few seconds; if Photon stops answering, it is skipped for 5 minutes */
+const tfetch=(u,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
+let photonDownUntil=0;const photonUp=()=>Date.now()>photonDownUntil;
+async function pfetch(u){if(!photonUp())throw 0;try{const r=await tfetch(u,5000);if(!r.ok)throw 0;return r}catch(e){photonDownUntil=Date.now()+300000;throw e}}
 let svcLast=0;async function svcSlot(){const gap=svcLast+1000-Date.now();if(gap>0)await new Promise(r=>setTimeout(r,gap));svcLast=Date.now()}
 let sCache={};try{sCache=JSON.parse(localStorage.getItem('digipin-search')||'{}')||{}}catch(e){}
 const sSave=()=>{const ks=Object.keys(sCache);while(ks.length>150)delete sCache[ks.shift()];try{localStorage.setItem('digipin-search',JSON.stringify(sCache))}catch(e){}};
 const inBox=(la,lo)=>la>=B.minLat&&la<=B.maxLat&&lo>=B.minLon&&lo<=B.maxLon;
-async function photonSearch(q){await svcSlot();const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=en&bbox=${B.minLon},${B.minLat},${B.maxLon},${B.maxLat}`);if(!r.ok)throw 0;
-  return((await r.json()).features||[]).filter(f=>(f.properties.countrycode||'IN')==='IN').map(f=>{const q=f.properties,[lo,la]=f.geometry.coordinates;
-    const sub=[q.street,q.district||q.locality,q.city||q.county,q.state,q.postcode].filter((x,i,a)=>x&&x!==q.name&&a.indexOf(x)===i).join(', ');return{name:q.name||sub,sub,lat:la,lon:lo}}).filter(x=>x.name&&inBox(x.lat,x.lon))}
+async function photonSearch(q){if(!photonUp())throw 0;await svcSlot();const r=await pfetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=en&bbox=${B.minLon},${B.minLat},${B.maxLon},${B.maxLat}`);
+  return((await r.json()).features||[]).map(f=>{const q=f.properties,[lo,la]=f.geometry.coordinates,abroad=q.countrycode&&q.countrycode!=='IN';
+    const sub=[q.street,q.district||q.locality,q.city||q.county,q.state,abroad?q.country:q.postcode].filter((x,i,a)=>x&&x!==q.name&&a.indexOf(x)===i).join(', ');return{name:q.name||sub,sub,lat:la,lon:lo,abroad}}).filter(x=>x.name&&inBox(x.lat,x.lon)).sort((a,b)=>a.abroad-b.abroad)}
 async function nomiSearch(q){const gap=nomiLast+1100-Date.now();if(gap>0)await new Promise(r=>setTimeout(r,gap));nomiLast=Date.now();
-  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=8&accept-language=en&q=${encodeURIComponent(q)}`);if(!r.ok)throw 0;
-  return(await r.json()).map(x=>{const parts=x.display_name.split(', ');return{name:x.name||parts[0],sub:parts.slice(1).filter(t=>t!=='India').join(', '),lat:+x.lat,lon:+x.lon}}).filter(x=>inBox(x.lat,x.lon))}
+  const r=await tfetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=en&viewbox=${B.minLon},${B.maxLat},${B.maxLon},${B.minLat}&bounded=1&q=${encodeURIComponent(q)}`,8000);if(!r.ok)throw 0;
+  return(await r.json()).map(x=>{const parts=x.display_name.split(', ');return{name:x.name||parts[0],sub:parts.slice(1).filter(t=>t!=='India').join(', '),lat:+x.lat,lon:+x.lon,abroad:parts[parts.length-1]!=='India'}}).filter(x=>inBox(x.lat,x.lon)).sort((a,b)=>a.abroad-b.abroad)}
 let sItems=[],sSel=-1,sTimer=0,sSeq=0;
 function sShow(items){sItems=items;sSel=-1;const ul=$('sres');
   ul.innerHTML=items.map((x,i)=>`<li role="option" id="sr${i}" data-i="${i}" aria-selected="false">${esc(x.name)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</li>`).join('');ul.hidden=!items.length}
 function sMark(i){sSel=i;[...$('sres').children].forEach((li,k)=>li.setAttribute('aria-selected',k===i));if(i>=0)$('sres').children[i].scrollIntoView({block:'nearest'})}
 function sChoose(x){$('sres').hidden=true;$('sq').value=x.name;$('snote').textContent='';pick(x.lat,x.lon)}
-async function sRun(q,enter){const key=(enter?'n:':'p:')+q.toLowerCase();const seq=++sSeq;
-  if(sCache[key]){sShow(sCache[key]);if(enter&&!sCache[key].length)$('snote').textContent='No places found with that name in India.';return}
+async function sRun(q,enter){q=q.replace(/\b(mt|mount)\.?\s+/ig,'Mount ').replace(/\s+/g,' ');const key=(enter?'n:':'p:')+q.toLowerCase();const seq=++sSeq;
+  if(sCache[key]){sShow(sCache[key]);if(enter&&!sCache[key].length)$('snote').textContent='No places found with that name in the DIGIPIN area.';return}
+  if(!enter&&!photonUp()){$('snote').textContent='Suggestions are not loading right now. Press Enter to search.';return}
   $('snote').textContent=enter?'Searching…':'';
   let res=[],ok=0;try{res=await photonSearch(q);ok++}catch(e){}
   if(enter&&!res.length){try{res=await nomiSearch(q);ok++}catch(e){}}
   if(seq!==sSeq)return;if(ok){sCache[key]=res;sSave()}sShow(res);
-  $('snote').textContent=res.length?'':!ok?(enter?'Search couldn\'t reach the map service just now. Check your connection, or try again in a moment.':''):(enter?'No places found with that name in India. Try a nearby town or a fuller name.':'')}
+  $('snote').textContent=res.length?'':!ok?(enter?'Search couldn\'t reach the map service just now. Check your connection, or try again in a moment.':'Suggestions are not loading right now. Press Enter to search.'):(enter?'No places found with that name in the DIGIPIN area. Try a nearby town or a fuller name.':'')}
 $('sq').addEventListener('input',()=>{clearTimeout(sTimer);const q=$('sq').value.trim();if(q.length<3){sShow([]);return}sTimer=setTimeout(()=>sRun(q,false),450)});
 $('sq').addEventListener('keydown',e=>{const n=sItems.length;
   if(e.key==='ArrowDown'&&n){e.preventDefault();sMark((sSel+1)%n)}else if(e.key==='ArrowUp'&&n){e.preventDefault();sMark((sSel-1+n)%n)}
@@ -840,19 +864,20 @@ function runAllowed(){const now=Date.now();if(now<coolUntil){status(`Slow down a
 var curPlace=null;
 function setBar(r){$('stop').hidden=$('skip').hidden=!r;$('replay2').hidden=r}
 $('replay2').addEventListener('click',()=>$('replay').click());
-let placeCache={};try{placeCache=JSON.parse(localStorage.getItem('digipin-places2')||'{}')||{}}catch(e){}
+try{localStorage.removeItem('digipin-places2')}catch(e){}
+let placeCache={};try{placeCache=JSON.parse(localStorage.getItem('digipin-places3')||'{}')||{}}catch(e){}
 let nomiLast=0;
 async function nomi(lat,lon){const gap=nomiLast+1100-Date.now();if(gap>0)await new Promise(r=>setTimeout(r,gap));nomiLast=Date.now();
-  const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&zoom=18&addressdetails=1&accept-language=en`);
+  const r=await tfetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&zoom=18&addressdetails=1&accept-language=en`,8000);
   if(!r.ok)throw new Error('nominatim '+r.status);return r.json()}
-async function photon(lat,lon){await svcSlot();const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&limit=1&lang=en`);if(!r.ok)throw 0;
+async function photon(lat,lon){if(!photonUp())throw 0;await svcSlot();const r=await pfetch(`https://photon.komoot.io/reverse?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&limit=1&lang=en`);
   const f=(await r.json()).features?.[0];if(!f)throw 0;const q=f.properties,[lo,la]=f.geometry.coordinates;
-  return{lat:la,lon:lo,name:q.name,category:q.osm_key,address:{suburb:q.district||q.locality,city:q.city,state_district:q.county,state:q.state,postcode:q.postcode}}}
-async function postPin(place,a){try{await svcSlot();const r=await fetch(`https://api.postalpincode.in/postoffice/${encodeURIComponent(place)}`);const j=await r.json();
+  return{lat:la,lon:lo,name:q.name,category:q.osm_key,address:{suburb:q.district||q.locality,city:q.city,state_district:q.county,state:q.state,postcode:q.postcode,country:q.country,country_code:(q.countrycode||'').toLowerCase()}}}
+async function postPin(place,a){try{await svcSlot();const r=await tfetch(`https://api.postalpincode.in/postoffice/${encodeURIComponent(place)}`,6000);const j=await r.json();
   const list=(j&&j[0]&&j[0].PostOffice)||[],low=x=>String(x||'').toLowerCase().replace(/ (tehsil|taluka|district)$/,'');
   const d=low(a.state_district||a.county);const hit=d&&list.find(o=>low(o.District)===d);return hit?hit.Pincode:null}catch(e){return null}}
 /* nearest named places and PIN areas around a point, from Photon (OpenStreetMap data), sorted by distance */
-async function nearby(lat,lon){await svcSlot();const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&limit=10&lang=en&radius=25&osm_tag=place`);if(!r.ok)throw 0;
+async function nearby(lat,lon){if(!photonUp())throw 0;await svcSlot();const r=await pfetch(`https://photon.komoot.io/reverse?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&limit=10&lang=en&radius=25&osm_tag=place`);
   const fs=(await r.json()).features||[];
   const places=fs.filter(f=>f.properties.osm_value!=='postcode'&&f.properties.name).map(f=>({name:f.properties.name,pin:f.properties.postcode,d:km(lat,lon,f.geometry.coordinates[1],f.geometry.coordinates[0])}));
   const pc=fs.find(f=>f.properties.osm_value==='postcode'&&/^\d{6}$/.test(f.properties.name||''));
@@ -861,29 +886,31 @@ const km=(a,b,c,d)=>{const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180*Math.c
 async function resolvePlace(lat,lon){
   let j=null;try{j=await nomi(lat,lon)}catch(e){try{j=await photon(lat,lon)}catch(e2){}}
   const a=(j&&j.address)||{};
+  /* the DIGIPIN box reaches past India's borders; for a spot OpenStreetMap places in another country, name the country and look up no Indian PIN */
+  const abroad=a.country_code&&a.country_code!=='in'?(a.country||a.country_code.toUpperCase()):'';
   const poi=j&&j.name&&!/^(place|highway|boundary|landuse|natural)$/.test(j.category||'')?j.name:'';
   let local=a.neighbourhood||a.suburb||a.quarter||a.hamlet||a.village||'',near=false;
   const town=a.town||a.city||a.municipality||'';
-  let pin=(String(a.postcode||'').match(/\d{6}/)||[])[0]||null,pinGuess=false;
-  if(!local||!pin||!j){let nb=null;try{nb=await nearby(lat,lon)}catch(e){}
+  let pin=abroad?null:(String(a.postcode||'').match(/\d{6}/)||[])[0]||null,pinGuess=false;
+  if(!local||!abroad&&!pin||!j){let nb=null;try{nb=await nearby(lat,lon)}catch(e){}
     if(nb){if(!local&&nb.place){local=nb.place.name;near=nb.place.d>0.5}
-      if(!pin){pin=(!near&&nb.place&&/^\d{6}$/.test(nb.place.pin||'')?nb.place.pin:null)||nb.pin||(nb.place&&/^\d{6}$/.test(nb.place.pin||'')?nb.place.pin:null);pinGuess=!!pin}}}
-  if(!pin){for(const name of [local,town,a.state_district].filter(Boolean)){pin=await postPin(name,a);if(pin){pinGuess=true;break}}}
+      if(!pin&&!abroad){pin=(!near&&nb.place&&/^\d{6}$/.test(nb.place.pin||'')?nb.place.pin:null)||nb.pin||(nb.place&&/^\d{6}$/.test(nb.place.pin||'')?nb.place.pin:null);pinGuess=!!pin}}}
+  if(!pin&&!abroad){for(const name of [local,town,a.state_district].filter(Boolean)){pin=await postPin(name,a);if(pin){pinGuess=true;break}}}
   const dist=(a.state_district||a.county||'').replace(/ (Tehsil|Taluka|Mandal)$/,'');
-  const uniq=[];for(const x of [local,town,dist,a.state])if(x&&!uniq.includes(x))uniq.push(x);
+  const uniq=[];for(const x of [local,town,dist,a.state,abroad])if(x&&!uniq.includes(x))uniq.push(x);
   if(!uniq.length)throw new Error('no place');
-  return{area:uniq.join(', '),landmark:!near&&poi&&poi!==local&&poi!==town?poi:'',near,pin,pinGuess,title:(!near&&poi)||local||town||a.state}}
+  return{abroad,area:uniq.join(', '),landmark:!near&&poi&&poi!==local&&poi!==town?poi:'',near,pin,pinGuess,title:(!near&&poi)||local||town||a.state}}
 function placeFor(n){const p=curPlace;if(!p||!path||p.code!==fmt(path))return'';
   const area=(p.near?'near ':'')+(n===10&&p.landmark?p.landmark+', ':'')+p.area;return area+(p.pin?` (PIN ${p.pin})`:'')}
 function showPlace(p){const el=$('place');if(!p){el.hidden=true;return}
-  p.full=(p.near?'Near ':'')+(p.landmark?p.landmark+', ':'')+p.area+(p.pin?' · PIN '+p.pin:'');
+  p.full=(p.near?'Near ':'')+(p.landmark?p.landmark+', ':'')+p.area+(p.pin?' · PIN '+p.pin:'')+(p.abroad?' · no Indian PIN here':'');
   el.innerHTML=`📍 ${esc(p.full)}${p.pinGuess?' <span style="color:var(--mute);font-size:13px">(nearest PIN area)</span>':''}<small>Place names © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</small>`;el.hidden=false}
 async function lookupPlace(){
   if(!path||!last)return;const code=fmt(path),n=path.length;
   const [lat,lon]=n===10&&pin?pin:ctr(path[n-1].cell);
   $('place').hidden=false;$('place').innerHTML='<span style="color:var(--mute);font-size:14px">Finding the place name…</span>';
   let p=placeCache[code];
-  if(!p){try{p=await resolvePlace(lat,lon);p.code=code;placeCache[code]=p;const ks=Object.keys(placeCache);if(ks.length>300)delete placeCache[ks[0]];try{localStorage.setItem('digipin-places2',JSON.stringify(placeCache))}catch(e){}}
+  if(!p){try{p=await resolvePlace(lat,lon);p.code=code;placeCache[code]=p;const ks=Object.keys(placeCache);if(ks.length>300)delete placeCache[ks[0]];try{localStorage.setItem('digipin-places3',JSON.stringify(placeCache))}catch(e){}}
     catch(e){if(path&&fmt(path)===code){$('place').hidden=true}return}}
   if(!path||fmt(path)!==code)return;
   curPlace=p;showPlace(p);refreshShare();
@@ -908,7 +935,7 @@ function histAdd(){if(!path||!last)return;const code=fmt(path);hist=hist.filter(
   hist.unshift({code,lat:last[0],lon:last[1],n:last[2],t:Date.now()});hist=hist.slice(0,20);histStore();histRender()}
 $('histList').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const h=hist[+t.dataset.i];if(!h)return;
   if(t.classList.contains('go'))pick(h.lat,h.lon,null,h.n);
-  else if(t.classList.contains('sv')){if(!bms.some(b=>b.code===h.code))bms.unshift({name:h.place&&h.place.title||h.code,code:h.code,lat:h.lat,lon:h.lon,n:h.n,place:h.place||null});bmStore();bmRender();t.textContent='★';t.title='Saved'}});
+  else if(t.classList.contains('sv')){if(!bms.some(b=>bmSame(b,h.lat,h.lon,h.n)))bms.unshift({name:h.place&&h.place.title||h.code,code:h.code,lat:h.lat,lon:h.lon,n:h.n,place:h.place||null});bmStore();bmRender();t.textContent='★';t.title='Saved'}});
 $('histClear').addEventListener('click',()=>{hist=[];histStore();histRender()});
 histRender();
 function stopRun(){if(!running)return;++RUN;swStop(true);swQuiet=false;running=false;interact(true);camFx=null;hl=null;fx.gray=fx.blur=0;fx.bright=1;brackets=lockFx=null;
