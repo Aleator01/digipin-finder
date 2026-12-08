@@ -675,7 +675,7 @@ $('ll').addEventListener('input',()=>{const el=$('ll'),pos=el.selectionStart==nu
 $('ll').addEventListener('blur',()=>{if($('ll').value.trim())llCheck(true)});
 $('f').addEventListener('submit',e=>{if(!llCheck(true)){e.preventDefault();e.stopImmediatePropagation()}},true);
 /* ---------- scale bar: km and m only ---------- */
-let scaleKey='';
+var scaleKey='';
 function updScale(){
   let mpp;
   mpp=111320/cam.s;
