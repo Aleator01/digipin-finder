@@ -678,7 +678,7 @@ $('f').addEventListener('submit',e=>{if(!llCheck(true)){e.preventDefault();e.sto
 var scaleKey='';
 function updScale(){
   let mpp;
-  mpp=111320/cam.s;
+  const sb=$('scale'),[,la]=U(sb.offsetLeft,sb.offsetTop+22);mpp=111320*Math.cos(Math.max(-80,Math.min(80,la))*Math.PI/180)/(cam.s*K);
   if(!(mpp>0))return;
   const max=mpp*120,p=10**Math.floor(Math.log10(max)),nice=[5,2,1].map(f=>f*p).find(x=>x<=max)||p,px=Math.round(nice/mpp);
   const f=m=>m>=1000?`${+(m/1000).toFixed(2)}`:`${+m.toFixed(1)}`,unit=nice>=1000?'km':'m',key=nice+'|'+px;if(key===scaleKey)return;scaleKey=key;
