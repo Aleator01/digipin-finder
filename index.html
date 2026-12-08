@@ -784,7 +784,7 @@ const ZOF=c=>c.z,ZNOW=()=>map.getZoom();
 function finishNow(){
   camFx=null;hl=null;swStop();swQuiet=false;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
   $('vig').style.opacity=0;hud('');
-  path.forEach((_,l)=>lockSlot(l));const L=path.length-1;prevB=path[L].parent;gridB=path[L].cell;gridA=0;
+  path.forEach((_,l)=>lockSlot(l));const L=path.length-1;setRung(L);prevB=path[L].parent;gridB=path[L].cell;gridA=0;
   camAt(L===9?fit(path[7].cell,.7):fit(path[L].cell,.6),0);
   finish();
 }
