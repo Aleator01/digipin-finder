@@ -328,7 +328,7 @@ map.on('load',()=>$('hint').textContent='Click anywhere in India');
 function syncLayerUI(){$('lyMap').setAttribute('aria-pressed',layer==='map');$('lySat').setAttribute('aria-pressed',layer==='sat');
   const sat=$('lySat');sat.disabled=prov==='vt';sat.title=prov==='vt'?'Satellite is only available with OpenFreeMap as the map provider':'Esri satellite imagery';
   [...$('prov').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===prov))}
-async function applyStyle(){if(layer==='sat'){try{await lib()}catch(e){}}map.setStyle(style())}
+async function applyStyle(){if(layer==='sat'){try{await lib()}catch(e){}}map.setStyle(style(),{diff:false})}
 function setLayer(l){if(l==='sat'&&prov==='vt')return;layer=l;ofmErr=0;syncLayerUI();applyStyle()}
 function satVis(){if(layer!=='sat'||!map.getStyle())return;for(const l of map.getStyle().layers){if(l.id.startsWith('sl_'))map.setLayoutProperty(l.id,'visibility',satLabels?'visible':'none');if(l.id.startsWith('sr_'))map.setLayoutProperty(l.id,'visibility',satRoads?'visible':'none')}}
 /* borders: the base maps draw disputed borders as they are on the ground; hide their country borders and draw India's official view instead (Natural Earth, India point of view) */
