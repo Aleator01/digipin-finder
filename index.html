@@ -32,7 +32,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .runbar{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:6;display:flex;gap:8px}
 .runbar[hidden],.runbar button[hidden]{display:none}
 @media(max-width:1180px){.runbar{bottom:86px}}
-.runbar button{font-weight:600;padding:8px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.2);background:var(--ink);color:var(--card);border:0}
+.runbar button{font-weight:600;padding:8px 18px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.12);background:rgba(20,20,20,.5);color:#fff;border:1px solid rgba(255,255,255,.25);text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.runbar button:hover{background:rgba(20,20,20,.72)}
 .bm{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .bm li{display:flex;gap:6px;align-items:stretch}
 .bm li.flash button.go{outline:2px solid var(--red);outline-offset:1px}
@@ -93,14 +94,16 @@ ol li b{font:700 17px 'Chakra Petch';color:var(--red);text-align:center}
 ol li.on{color:var(--ink);background:light-dark(#fff3cf,#2a2614)}
 ol li.gta em::after{content:" ◆";color:var(--red)}
 /* level list: one line at a time, printed round a 10-sided drum that rolls to the current level */
-.drumwin{position:relative;height:52px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--card);perspective:700px}
+.drumwin{position:absolute;right:16px;top:16px;z-index:5;width:250px;height:52px;overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:12px;background:color-mix(in srgb,var(--card) 30%,transparent);perspective:700px;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.drumwin:not(.show){display:none}
+.hud{display:none!important}
 .drumwin::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0) 28%,rgba(0,0,0,0) 72%,rgba(0,0,0,.18))}
 #ladder{position:absolute;left:0;right:0;top:50%;height:0;border:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.15,.45,1)}
-#ladder li{position:absolute;left:0;right:0;top:-26px;height:52px;display:grid;grid-template-columns:auto 1fr 1.4em;gap:10px;align-items:center;padding:0 16px;border:0;background:var(--card);color:var(--ink);font-size:20px;backface-visibility:hidden}
+#ladder li{position:absolute;left:0;right:0;top:-26px;height:52px;display:grid;grid-template-columns:auto 1fr 1.4em;gap:10px;align-items:center;padding:0 16px;border:0;background:color-mix(in srgb,var(--card) 50%,transparent);color:var(--ink);font-size:20px;backface-visibility:hidden;text-shadow:0 0 6px var(--card)}
 #ladder li span{font-weight:600}
 #ladder li em{font-size:16px;color:var(--mute)}
 #ladder li b{font-size:28px}
-#ladder li.on{background:light-dark(#fff3cf,#2a2614)}
+#ladder li.on{background:color-mix(in srgb,light-dark(#fff3cf,#2a2614) 60%,transparent)}
 .fieldnote{display:block;min-height:0;margin-top:4px;color:var(--red);font-size:13px;line-height:1.4}
 .fieldnote:empty{display:none}
 .fieldnote mark{background:var(--red);color:#fff;border-radius:3px;padding:0 3px;margin:0 1px;font-weight:700}
@@ -108,9 +111,13 @@ ol li.gta em::after{content:" ◆";color:var(--red)}
 input.bad{border-color:var(--red)!important;outline-color:var(--red)}
 .scalebar{position:absolute;left:16px;bottom:46px;z-index:5;pointer-events:none;font:600 11px 'Chakra Petch',monospace;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
 .scalebar svg{display:block;overflow:visible}
-.maplibregl-ctrl.maplibregl-ctrl-attrib{background:rgba(255,255,255,.45)!important;backdrop-filter:blur(2px)}
-.maplibregl-ctrl-attrib.maplibregl-compact-show,.maplibregl-ctrl-attrib-inner{background:transparent!important}
-.maplibregl-ctrl-attrib-inner,.maplibregl-ctrl-attrib-inner a{color:rgba(0,0,0,.75)}
+.maplibregl-ctrl.maplibregl-ctrl-attrib{background:rgba(255,255,255,.62)!important;backdrop-filter:none!important}
+.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-inner{background:transparent!important}
+.maplibregl-ctrl-attrib-inner,.maplibregl-ctrl-attrib-inner a{color:#222!important;font-size:11px;text-shadow:0 0 2px #fff}
+.ctxmenu{position:absolute;z-index:20;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:4px;display:flex;flex-direction:column}
+.ctxmenu[hidden]{display:none}
+.ctxmenu button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:7px;min-height:0;font-size:14px;color:var(--ink)}
+.ctxmenu button:hover,.ctxmenu button:focus-visible{background:var(--bg)}
 .chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 #anim.rnd button{opacity:.55}
 .chk input{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 18px;accent-color:var(--red)}
@@ -151,6 +158,8 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
     <div class="flash" id="flash"></div>
     <div class="hint" id="hint">Loading the map…</div>
     <div class="hud" id="hud"></div>
+    <div class="ctxmenu" id="ctx" role="menu" hidden><button role="menuitem" data-g="view">Open this view in Google Maps</button><button role="menuitem" data-g="spot">Open this spot in Google Maps</button></div>
+    <div class="drumwin" id="drumwin" aria-live="polite"><ol id="ladder"></ol></div>
     <div class="runbar" id="runbar" hidden><button id="stop" aria-label="Stop the animation">■ Stop</button><button id="skip" aria-label="Skip to the result">Skip ▸▸</button><button id="replay2" aria-label="Replay the animation" hidden>↻ Replay</button><button id="clear2" aria-label="Clear the marker">✕ Clear marker</button></div>
     <button class="locbtn" id="loc" aria-label="Show my current location" title="Show my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
@@ -169,7 +178,6 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
       <span class="small" id="snote" aria-live="polite"></span>
     </div>
     <div class="code" id="code" aria-live="polite"></div>
-    <div class="drumwin" aria-live="polite"><ol id="ladder"></ol></div>
     <p class="place" id="place" hidden></p>
     <p class="status" id="status"><span class="mouse">Scroll to zoom, drag to pan, click to pick a spot.</span><span class="touch">Pinch to zoom, drag to pan, tap to pick a spot.</span></p>
     <div class="row">
@@ -216,6 +224,8 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
     <details class="share fold" id="settings">
       <summary>Settings</summary>
       <label class="chk"><input type="checkbox" id="lblChk" checked> Show labels on the map squares</label>
+      <label class="chk"><input type="checkbox" id="satLabChk" checked> Satellite: place names</label>
+      <label class="chk"><input type="checkbox" id="satRoadChk" checked> Satellite: roads</label>
       <div class="row">
         <button id="fast" aria-pressed="false">Fast mode</button>
         <button id="snd" aria-pressed="true">Sound on</button>
@@ -289,15 +299,22 @@ const ctr=c=>[(c.minLat+c.maxLat)/2,(c.minLon+c.maxLon)/2];
 const esc=t=>String(t).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 
 /* ---------- map ---------- */
+var satLabels=true,satRoads=true;try{satLabels=localStorage.getItem('digipin-sat-labels')!=='0';satRoads=localStorage.getItem('digipin-sat-roads')!=='0'}catch(e){}
+/* OpenFreeMap's style, fetched once: its road lines and labels are laid over the satellite imagery */
+var libJ=null;async function lib(){if(!libJ){const r=await tfetch('https://tiles.openfreemap.org/styles/liberty',8000);if(!r.ok)throw 0;libJ=await r.json()}return libJ}
+const SAT_LAB=['place','transportation_name','water_name','waterway','mountain_peak','aerodrome_label','poi'];
 let layer='map',prov='ofm';
 function style(){
   /* map: OpenFreeMap or VersaTiles (both OpenStreetMap data, free, no key). satellite: Esri World Imagery (OpenFreeMap only) */
   if(layer==='map'&&prov==='ofm')return `https://tiles.openfreemap.org/styles/${dark()?'dark':'liberty'}`;
   if(layer==='map')return `https://tiles.versatiles.org/assets/styles/${dark()?'eclipse':'colorful'}/style.json`;
-  return{version:8,sources:{base:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,
-    attribution:'© Esri, Maxar, Earthstar Geographics'},
-    labels:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Labels © Esri'}},
-    layers:[{id:'base',type:'raster',source:'base'},{id:'labels',type:'raster',source:'labels'}]};
+  const base={type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,attribution:'© Esri, Maxar, Earthstar Geographics'};
+  const L=libJ;if(!L)return{version:8,sources:{base},layers:[{id:'base',type:'raster',source:'base'}]};
+  const vis=on=>on?'visible':'none';
+  const roads=L.layers.filter(l=>l.type==='line'&&l['source-layer']==='transportation').map(l=>({...l,id:'sr_'+l.id,layout:{...(l.layout||{}),visibility:vis(satRoads)},paint:{...(l.paint||{}),'line-opacity':.5}}));
+  const labs=L.layers.filter(l=>l.type==='symbol'&&SAT_LAB.includes(l['source-layer'])).map(l=>({...l,id:'sl_'+l.id,layout:{...(l.layout||{}),visibility:vis(satLabels)},
+    paint:{...(l.paint||{}),'text-color':'#fff','text-halo-color':'rgba(0,0,0,.8)','text-halo-width':1.3,'text-opacity':.82,'icon-opacity':.8}}));
+  return{version:8,glyphs:L.glyphs,sprite:L.sprite,sources:{base,openmaptiles:L.sources.openmaptiles},layers:[{id:'base',type:'raster',source:'base'},...roads,...labs]};
 }
 const map=new maplibregl.Map({container:'map',style:style(),bounds:[[B.minLon,B.minLat],[B.maxLon,B.maxLat]],fitBoundsOptions:{padding:20},
   maxZoom:24,minZoom:2,dragRotate:false,pitchWithRotate:false,renderWorldCopies:false,attributionControl:{compact:true}});
@@ -311,8 +328,21 @@ map.on('load',()=>$('hint').textContent='Click anywhere in India');
 function syncLayerUI(){$('lyMap').setAttribute('aria-pressed',layer==='map');$('lySat').setAttribute('aria-pressed',layer==='sat');
   const sat=$('lySat');sat.disabled=prov==='vt';sat.title=prov==='vt'?'Satellite is only available with OpenFreeMap as the map provider':'Esri satellite imagery';
   [...$('prov').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===prov))}
-function setLayer(l){if(l==='sat'&&prov==='vt')return;layer=l;ofmErr=0;syncLayerUI();map.setStyle(style())}
-function setProv(p,auto){prov=p;$('provNote').hidden=!auto;if(p==='vt')layer='map';ofmErr=0;syncLayerUI();map.setStyle(style())}
+async function applyStyle(){if(layer==='sat'){try{await lib()}catch(e){}}map.setStyle(style())}
+function setLayer(l){if(l==='sat'&&prov==='vt')return;layer=l;ofmErr=0;syncLayerUI();applyStyle()}
+function satVis(){if(layer!=='sat'||!map.getStyle())return;for(const l of map.getStyle().layers){if(l.id.startsWith('sl_'))map.setLayoutProperty(l.id,'visibility',satLabels?'visible':'none');if(l.id.startsWith('sr_'))map.setLayoutProperty(l.id,'visibility',satRoads?'visible':'none')}}
+/* borders: the base maps draw disputed borders as they are on the ground; hide their country borders and draw India's official view instead (Natural Earth, India point of view) */
+var inbData=null;
+map.on('style.load',async()=>{const st=map.getStyle();let paint=null,before;
+  for(const l of st.layers){if(/^(boundary_2|boundary_disputed)$|^boundary-country(?!-maritime)/.test(l.id)){if(!paint&&l.type==='line'&&!/outline|disputed/.test(l.id))paint={...l.paint};map.setLayoutProperty(l.id,'visibility','none')}
+    if(!before&&l.type==='symbol')before=l.id}
+  if(!inbData){try{inbData=await fetch('assets/borders-india-view.geojson').then(r=>r.json())}catch(e){return}}
+  if(map.getSource('inb'))return;const sat=layer==='sat';
+  map.addSource('inb',{type:'geojson',data:inbData,attribution:'Borders: Natural Earth (India view)'});
+  if(paint)delete paint['line-dasharray'];
+  if(sat)map.addLayer({id:'inb-halo',type:'line',source:'inb',layout:{'line-join':'round'},paint:{'line-color':'rgba(0,0,0,.45)','line-width':3.6}},map.getLayer(before)?before:undefined);
+  map.addLayer({id:'inb',type:'line',source:'inb',layout:{'line-join':'round'},paint:sat?{'line-color':'#ffd166','line-width':1.6,'line-opacity':.9}:(paint||{'line-color':'#8a8299','line-width':1.4})},map.getLayer(before)?before:undefined)});
+function setProv(p,auto){prov=p;$('provNote').hidden=!auto;if(p==='vt')layer='map';ofmErr=0;syncLayerUI();applyStyle()}
 $('lyMap').onclick=()=>setLayer('map');$('lySat').onclick=()=>setLayer('sat');
 $('prov').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.p!==prov)setProv(b.dataset.p)});
 /* automatic fallback: if OpenFreeMap fails (style or several tiles), switch to VersaTiles */
@@ -323,7 +353,7 @@ map.on('error',e=>{if(!onOfm())return;const u=(e&&e.error&&(e.error.url||e.error
   if(/openfreemap/.test(u)||!map.isStyleLoaded()){if(!ofmOk||++ofmErr>=4)toVt()}});
 map.on('style.load',()=>{if(onOfm())ofmOk=true});
 setTimeout(()=>{if(onOfm()&&!ofmOk)toVt()},8000);
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>layer!=='sat'&&!document.documentElement.dataset.theme&&map.setStyle(style()));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>layer!=='sat'&&!document.documentElement.dataset.theme&&applyStyle());
 const interact=on=>['dragPan','scrollZoom','boxZoom','doubleClickZoom','touchZoomRotate','keyboard'].forEach(h=>map[h][on?'enable':'disable']());
 
 let W=0,H=0,DPR=1;
@@ -422,12 +452,14 @@ function draw(){
   if(pin){
     const [x,y]=P(pin[1],pin[0]),h=pinDrop>0?-Math.abs(Math.sin(pinDrop*9))*22*pinDrop:0;
     ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y,6,2.5,0,0,7);ctx.fill();
-    ctx.save();ctx.translate(x,y+h);ctx.fillStyle=RED;ctx.strokeStyle='#fff';ctx.lineWidth=2;
+    if(pinBlink){const t=performance.now()-pinBlink;for(let k=0;k<3;k++){const q=(t/650+k/3)%1;ctx.strokeStyle=k%2?`rgba(255,184,0,${(1-q)*.95})`:`rgba(200,16,46,${(1-q)*.95})`;ctx.lineWidth=5*(1-q)+1;ctx.beginPath();ctx.arc(x,y-16,12+q*80,0,7);ctx.stroke()}
+      if(Math.floor(t/110)%2){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(x,y-22,30,0,7);ctx.fill()}}
+    ctx.save();ctx.translate(x,y+h);if(pinBlink){const sc=1.35+.3*Math.sin((performance.now()-pinBlink)/55);ctx.scale(sc,sc)}ctx.fillStyle=pinBlink&&Math.floor((performance.now()-pinBlink)/110)%2?'#ffb800':RED;ctx.strokeStyle='#fff';ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-4,-10,-11,-14,-11,-22);ctx.arc(0,-22,11,Math.PI,0);ctx.bezierCurveTo(11,-14,4,-10,0,0);ctx.fill();ctx.stroke();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-22,4,0,7);ctx.fill();ctx.restore();
   }
 }
-const fx={gray:0,blur:0,bright:1};
+const fx={gray:0,blur:0,bright:1};var pinBlink=null;
 /* the overlay draws itself every frame; the map only redraws when the camera moves */
 let lastT=performance.now();
 (function loop(){
@@ -506,7 +538,7 @@ function drumTo(l){ladder.style.transform=`translateZ(${-DRUM_R}px) rotateX(${36
 const rungs=[...ladder.children];
 $('samples').innerHTML=SAMPLES.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
 function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.classList.remove('on');r.querySelector('b').textContent=''});drumTo(0)}
-const setRung=l=>{rungs.forEach((r,i)=>r.classList.toggle('on',i===l));if(l>=0)drumTo(l)};
+const setRung=l=>{rungs.forEach((r,i)=>r.classList.toggle('on',i===l));if(l>=0){drumTo(l);$('drumwin').classList.add('show')}};
 function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';rungs[l].querySelector('b').textContent=path[l].sym}
 const status=h=>$('status').innerHTML=h;
 const hud=t=>{$('hud').textContent=t||'';$('hud').style.opacity=t?1:0};
@@ -553,7 +585,7 @@ async function run(lat,lon,n=10){
   if(!AC&&sound){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if(AC&&AC.state==='suspended')AC.resume();
   swDecode();swStop();camFx=null;
-  last=[lat,lon,n];path=encode(lat,lon).slice(0,n);pin=n===10?[lat,lon]:null;locked=0;$('share').disabled=$('copyCode').disabled=$('copyText').disabled=true;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
+  last=[lat,lon,n];path=encode(lat,lon).slice(0,n);pin=n===10?[lat,lon]:null;locked=0;$('share').disabled=$('copyCode').disabled=$('copyText').disabled=true;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;pinBlink=null;
   resetPanel();$('copy').disabled=true;$('replay').disabled=false;$('hint').style.opacity=0;hud('');$('vig').style.opacity=0;
   status(`Finding the DIGIPIN for <b>${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E</b>…`);
   $('bmSave').disabled=true;
@@ -574,7 +606,7 @@ async function run(lat,lon,n=10){
     }
     /* levels 5 to 8: GTA V style switch. One cut per level */
     if(A!=='spinonly'&&path.length>SWITCH){
-      status('Switching camera…');$('vig').style.opacity=1;hud('SWITCH');
+      status('Switching camera…');$('vig').style.opacity=1;hud('SWITCH');pinBlink=pin?performance.now():null;
       if(!reduce)await tween(k=>fx.gray=.8*k,300,id);
       /* level 5 is picked before the sound starts, so its cut lands on the first hit */
       const pickIt=async(l,fast)=>{setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);
@@ -592,7 +624,7 @@ async function run(lat,lon,n=10){
       }
       const used=gEnd-SWITCH;
       if(used<GTA_N)await until(at(used-1)+700*SP,id).then(()=>swStop(true));else await until(at(GTA_N-1)+650*SP,id);
-      camFx=null;swQuiet=false;
+      camFx=null;swQuiet=false;pinBlink=null;
       $('vig').style.opacity=0;hud('');
       if(fx.gray)await tween(k=>fx.gray=.8*(1-k),350,id);
     }
@@ -615,7 +647,7 @@ async function run(lat,lon,n=10){
     finish();
     /* ease out a little, like Hide last 2, so the surroundings show around the pin and its box */
     if(path.length===10)await fly(fit(path[7].cell,.7),1400,id,ease.io);
-  }catch(e){camFx=null;hl=null;swStop();swQuiet=false;if(id===RUN)$('runbar').hidden=true;if(e!==0)throw e}
+  }catch(e){camFx=null;hl=null;pinBlink=null;swStop();swQuiet=false;if(id===RUN)$('runbar').hidden=true;if(e!==0)throw e}
 }
 let acc=null;
 const accNote=a=>{const d=a>=1000?`${Math.round(a/1000)} km`:`${Math.round(a)} m`;return a>100?` <b>Careful:</b> your device only knows where you are to within about ${d}, so this code may not be your real spot. A phone with GPS gives a much closer fix.`:` Your device reports its location is accurate to about ${d}.`};
@@ -725,7 +757,7 @@ function setTheme(t,init){
   $('csm').content=t==='light'?'only light':t==='dark'?'dark':'light dark';
   [...$('thm').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
   try{localStorage.setItem('digipin-theme',t)}catch(e){}
-  if(!init&&layer!=='sat')map.setStyle(style());
+  if(!init&&layer!=='sat')applyStyle();
 }
 $('thm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.t)});
 {let t='light';try{t=localStorage.getItem('digipin-theme')||t}catch(e){}setTheme(['light','dark','auto'].includes(t)?t:'light',true)}
@@ -766,6 +798,18 @@ function locate(){
   (navigator.permissions?navigator.permissions.query({name:'geolocation'}).then(r=>r.state):Promise.resolve('prompt')).catch(()=>'prompt').then(st=>go(st==='granted'?20000:60000));
 }
 $('loc').onclick=locate;
+$('satLabChk').checked=satLabels;$('satRoadChk').checked=satRoads;
+$('satLabChk').addEventListener('change',e=>{satLabels=e.target.checked;try{localStorage.setItem('digipin-sat-labels',satLabels?'1':'0')}catch(x){}satVis()});
+$('satRoadChk').addEventListener('change',e=>{satRoads=e.target.checked;try{localStorage.setItem('digipin-sat-roads',satRoads?'1':'0')}catch(x){}satVis()});
+/* right-click on the map: open the same view, or that spot, in Google Maps (a new tab) */
+let ctxAt=null;const ctxHide=()=>$('ctx').hidden=true;
+fig.addEventListener('contextmenu',e=>{if(!e.target.closest('.ctxmenu'))e.preventDefault()});
+map.on('contextmenu',e=>{ctxAt=e.lngLat;const m=$('ctx');m.hidden=false;const x=Math.min(e.point.x,W-m.offsetWidth-8),y=Math.min(e.point.y,H-m.offsetHeight-8);m.style.left=Math.max(4,x)+'px';m.style.top=Math.max(4,y)+'px';m.querySelector('button').focus()});
+document.addEventListener('mousedown',e=>{if(!e.target.closest('#ctx'))ctxHide()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')ctxHide()});map.on('movestart',ctxHide);
+$('ctx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=map.getCenter(),z=+(map.getZoom()+1).toFixed(2);
+  const u=b.dataset.g==='view'?`https://www.google.com/maps/@${c.lat.toFixed(6)},${c.lng.toFixed(6)},${z}z${layer==='sat'?'/data=!3m1!1e3':''}`:`https://www.google.com/maps/search/?api=1&query=${ctxAt.lat.toFixed(6)},${ctxAt.lng.toFixed(6)}`;
+  window.open(u,'_blank','noopener');ctxHide()});
 var showLabels=true;try{showLabels=localStorage.getItem('digipin-labels')!=='off'}catch(e){}
 $('lblChk').checked=showLabels;$('lblChk').addEventListener('change',e=>{showLabels=e.target.checked;try{localStorage.setItem('digipin-labels',showLabels?'on':'off')}catch(e){}});
 /* ---------- animation style, skip, saved places ---------- */
@@ -782,7 +826,7 @@ function runAnim(){const st=animRnd?['spin','simple'][Math.floor(Math.random()*2
 const ZOF=c=>c.z,ZNOW=()=>map.getZoom();
 /* jump straight to the result: Instant mode, and the Skip button */
 function finishNow(){
-  camFx=null;hl=null;swStop();swQuiet=false;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
+  camFx=null;hl=null;swStop();swQuiet=false;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;pinBlink=null;
   $('vig').style.opacity=0;hud('');
   path.forEach((_,l)=>lockSlot(l));const L=path.length-1;setRung(L);prevB=path[L].parent;gridB=path[L].cell;gridA=0;
   camAt(L===9?fit(path[7].cell,.7):fit(path[L].cell,.6),0);
@@ -920,9 +964,9 @@ async function lookupPlace(){
 const status0=$('status').innerHTML;
 function clearMarker(){
   curPlace=null;$('place').hidden=true;$('place').innerHTML='';
-  ++RUN;swStop(true);swQuiet=false;running=false;interact(true);camFx=null;hl=null;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
+  ++RUN;swStop(true);swQuiet=false;running=false;interact(true);camFx=null;hl=null;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;pinBlink=null;
   path=null;pin=null;locked=0;gridB=B;prevB=null;gridA=1;
-  $('vig').style.opacity=0;hud('');resetPanel();setRung(-1);$('runbar').hidden=true;
+  $('vig').style.opacity=0;hud('');resetPanel();setRung(-1);$('drumwin').classList.remove('show');$('runbar').hidden=true;
   $('copy').disabled=$('clear').disabled=$('bmSave').disabled=true;$('share').disabled=$('copyCode').disabled=$('copyText').disabled=true;
   $('shareTxt').textContent='Find a DIGIPIN first, then share it here.';$('shareNote').textContent='';status(status0);
 }

@@ -31,7 +31,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .runbar{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:6;display:flex;gap:8px}
 .runbar[hidden],.runbar button[hidden]{display:none}
 @media(max-width:1180px){.runbar{bottom:86px}}
-.runbar button{font-weight:600;padding:8px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.2);background:var(--ink);color:var(--card);border:0}
+.runbar button{font-weight:600;padding:8px 18px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.12);background:rgba(20,20,20,.5);color:#fff;border:1px solid rgba(255,255,255,.25);text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.runbar button:hover{background:rgba(20,20,20,.72)}
 .bm{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .bm li{display:flex;gap:6px;align-items:stretch}
 .bm li.flash button.go{outline:2px solid var(--red);outline-offset:1px}
@@ -84,14 +85,16 @@ ol li b{font:700 17px 'Chakra Petch';color:var(--red);text-align:center}
 ol li.on{color:var(--ink);background:light-dark(#fff3cf,#2a2614)}
 ol li.gta em::after{content:" ◆";color:var(--red)}
 /* level list: one line at a time, printed round a 10-sided drum that rolls to the current level */
-.drumwin{position:relative;height:52px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--card);perspective:700px}
+.drumwin{position:absolute;right:16px;top:16px;z-index:5;width:250px;height:52px;overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:12px;background:color-mix(in srgb,var(--card) 30%,transparent);perspective:700px;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.drumwin:not(.show){display:none}
+.hud{display:none!important}
 .drumwin::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0) 28%,rgba(0,0,0,0) 72%,rgba(0,0,0,.18))}
 #ladder{position:absolute;left:0;right:0;top:50%;height:0;border:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.15,.45,1)}
-#ladder li{position:absolute;left:0;right:0;top:-26px;height:52px;display:grid;grid-template-columns:auto 1fr 1.4em;gap:10px;align-items:center;padding:0 16px;border:0;background:var(--card);color:var(--ink);font-size:20px;backface-visibility:hidden}
+#ladder li{position:absolute;left:0;right:0;top:-26px;height:52px;display:grid;grid-template-columns:auto 1fr 1.4em;gap:10px;align-items:center;padding:0 16px;border:0;background:color-mix(in srgb,var(--card) 50%,transparent);color:var(--ink);font-size:20px;backface-visibility:hidden;text-shadow:0 0 6px var(--card)}
 #ladder li span{font-weight:600}
 #ladder li em{font-size:16px;color:var(--mute)}
 #ladder li b{font-size:28px}
-#ladder li.on{background:light-dark(#fff3cf,#2a2614)}
+#ladder li.on{background:color-mix(in srgb,light-dark(#fff3cf,#2a2614) 60%,transparent)}
 .fieldnote{display:block;min-height:0;margin-top:4px;color:var(--red);font-size:13px;line-height:1.4}
 .fieldnote:empty{display:none}
 .fieldnote mark{background:var(--red);color:#fff;border-radius:3px;padding:0 3px;margin:0 1px;font-weight:700}
@@ -138,6 +141,7 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
     <div class="flash" id="flash"></div>
     <div class="hint" id="hint">Loading the map of India…</div>
     <div class="hud" id="hud"></div>
+    <div class="drumwin" id="drumwin" aria-live="polite"><ol id="ladder"></ol></div>
     <div class="runbar" id="runbar" hidden><button id="stop" aria-label="Stop the animation">■ Stop</button><button id="skip" aria-label="Skip to the result">Skip ▸▸</button><button id="replay2" aria-label="Replay the animation" hidden>↻ Replay</button><button id="clear2" aria-label="Clear the marker">✕ Clear marker</button></div>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
     <div class="read" id="read">—</div>
@@ -154,7 +158,6 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
       <span class="small" id="snote" aria-live="polite"></span>
     </div>
     <div class="code" id="code" aria-live="polite"></div>
-    <div class="drumwin" aria-live="polite"><ol id="ladder"></ol></div>
     <p class="place" id="place" hidden></p>
     <p class="status" id="status"><span class="mouse">Scroll to zoom, drag to pan, click to pick a spot.</span><span class="touch">Pinch to zoom, drag to pan, tap to pick a spot.</span></p>
     <div class="row">
@@ -314,7 +317,7 @@ function rings(list,v,fill,stroke,lw){
 /* ---------- animation state ---------- */
 let path=null,pin=null,locked=0,gridB=B,prevB=null,gridA=1,hover=null,lockFx=null,brackets=null,pinDrop=0,running=false;
 const light=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
-const fx={gray:0,blur:0,bright:1};
+const fx={gray:0,blur:0,bright:1};var pinBlink=null;
 
 /* each level's square is labelled with its DIGIPIN character, centred in the part of the square that is on screen.
    If the next level's square sits where the label would go, the label moves to the biggest free strip of the
@@ -352,7 +355,7 @@ function drawGrid(b,alpha,labels){
     const lt=labels?light[r][c]:0,X=x0+c*cw,Y=y0+r*ch;
     if(lt>.02){ctx.fillStyle=`rgba(255,184,0,${.72*lt})`;ctx.fillRect(X,Y,cw,ch)}
     if(labels&&lockFx&&lockFx.r===r&&lockFx.c===c){const on=Math.floor(lockFx.t/90)%2===0||lockFx.t>540;ctx.fillStyle=on?'rgba(200,16,46,.55)':'rgba(255,184,0,.5)';ctx.fillRect(X,Y,cw,ch)}
-    if(labels&&hover&&hover.r===r&&hover.c===c&&!running&&w<ctx.canvas.clientWidth*.45&&h<ctx.canvas.clientHeight*.45){ctx.fillStyle='rgba(200,16,46,.14)';ctx.fillRect(X,Y,cw,ch)}
+    if(labels&&hover&&hover.r===r&&hover.c===c&&!running&&cw<ctx.canvas.clientWidth*.45&&ch<ctx.canvas.clientHeight*.45){ctx.fillStyle="rgba(200,16,46,.14)";ctx.fillRect(X,Y,cw,ch)}
   }
   ctx.strokeStyle=pal.grid;ctx.lineWidth=1.25;ctx.beginPath();
   for(let i=1;i<4;i++){ctx.moveTo(x0+i*cw,y0);ctx.lineTo(x0+i*cw,y1);ctx.moveTo(x0,y0+i*ch);ctx.lineTo(x1,y0+i*ch)}
@@ -416,7 +419,9 @@ function frame(){
   if(pin){
     const [x,y]=P(pin[1],pin[0]),h=pinDrop>0?-Math.abs(Math.sin(pinDrop*9))*22*pinDrop:0;
     ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y,6,2.5,0,0,7);ctx.fill();
-    ctx.save();ctx.translate(x,y+h);ctx.fillStyle=pal.grid;ctx.strokeStyle='#fff';ctx.lineWidth=2;
+    if(pinBlink){const t=performance.now()-pinBlink;for(let k=0;k<3;k++){const q=(t/650+k/3)%1;ctx.strokeStyle=k%2?`rgba(255,184,0,${(1-q)*.95})`:`rgba(200,16,46,${(1-q)*.95})`;ctx.lineWidth=5*(1-q)+1;ctx.beginPath();ctx.arc(x,y-16,12+q*80,0,7);ctx.stroke()}
+      if(Math.floor(t/110)%2){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(x,y-22,30,0,7);ctx.fill()}}
+    ctx.save();ctx.translate(x,y+h);if(pinBlink){const sc=1.35+.3*Math.sin((performance.now()-pinBlink)/55);ctx.scale(sc,sc)}ctx.fillStyle=pinBlink&&Math.floor((performance.now()-pinBlink)/110)%2?'#ffb800':pal.grid;ctx.strokeStyle='#fff';ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-4,-10,-11,-14,-11,-22);ctx.arc(0,-22,11,Math.PI,0);ctx.bezierCurveTo(11,-14,4,-10,0,0);ctx.fill();ctx.stroke();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-22,4,0,7);ctx.fill();ctx.restore();
   }
@@ -489,7 +494,7 @@ function drumTo(l){ladder.style.transform=`translateZ(${-DRUM_R}px) rotateX(${36
 const rungs=[...ladder.children];
 $('samples').innerHTML=SAMPLES.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
 function resetPanel(){slots.forEach(s=>{s.textContent='·';s.className=''});rungs.forEach(r=>{r.className=r.className.replace(/\bon\b/,'');r.querySelector('b').textContent=''});drumTo(0)}
-function setRung(l){rungs.forEach((r,i)=>r.classList.toggle('on',i===l));if(l>=0)drumTo(l)}
+function setRung(l){rungs.forEach((r,i)=>r.classList.toggle('on',i===l));if(l>=0){drumTo(l);$('drumwin').classList.add('show')}}
 function lockSlot(l){slots[l].textContent=path[l].sym;slots[l].className='lock';rungs[l].querySelector('b').textContent=path[l].sym}
 const status=h=>$('status').innerHTML=h;
 const hud=t=>{$('hud').textContent=t||'';$('hud').style.opacity=t?1:0};
@@ -527,7 +532,7 @@ async function run(lat,lon,n=10){
   if(!AC&&sound){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if(AC&&AC.state==='suspended')AC.resume();
   swDecode();swStop();camFx=null;
-  last=[lat,lon,n];path=encode(lat,lon).slice(0,n);pin=n===10?[lat,lon]:null;locked=0;$('share').disabled=$('copyCode').disabled=$('copyText').disabled=true;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
+  last=[lat,lon,n];path=encode(lat,lon).slice(0,n);pin=n===10?[lat,lon]:null;locked=0;$('share').disabled=$('copyCode').disabled=$('copyText').disabled=true;gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;pinBlink=null;
   resetPanel();$('copy').disabled=true;$('replay').disabled=false;$('hint').style.opacity=0;hud('');$('vig').style.opacity=0;
   status(`Finding the DIGIPIN for <b>${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E</b>…`);
   $('bmSave').disabled=true;
@@ -548,7 +553,7 @@ async function run(lat,lon,n=10){
     }
     /* levels 8 to 10: GTA V style switch. One cut per level: 8, then 9, then 10 */
     if(A!=='spinonly'&&path.length>SWITCH){
-      status('Switching camera…');$('vig').style.opacity=1;hud('SWITCH');
+      status('Switching camera…');$('vig').style.opacity=1;hud('SWITCH');pinBlink=pin?performance.now():null;
       if(!reduce)await tween(k=>fx.gray=.8*k,300,id);
       /* level 6 is picked before the sound starts, so its cut lands on the first hit */
       const pickIt=async(l,fast)=>{setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);
@@ -566,7 +571,7 @@ async function run(lat,lon,n=10){
       }
       const used=gEnd-SWITCH;
       if(used<GTA_N)await until(at(used-1)+700*SP,id).then(()=>swStop(true));else await until(at(GTA_N-1)+650*SP,id);
-      camFx=null;swQuiet=false;
+      camFx=null;swQuiet=false;pinBlink=null;
       $('vig').style.opacity=0;hud('');
       if(fx.gray)await tween(k=>fx.gray=.8*(1-k),350,id);
     }
@@ -589,7 +594,7 @@ async function run(lat,lon,n=10){
     finish();
     /* ease out a little, like Hide last 2, so the surroundings show around the pin and its box */
     if(path.length===10)await fly(fit(path[7].cell,.7),1400,id,ease.io);
-  }catch(e){camFx=null;hl=null;swStop();swQuiet=false;if(id===RUN)$('runbar').hidden=true;if(e!==0)throw e}
+  }catch(e){camFx=null;hl=null;pinBlink=null;swStop();swQuiet=false;if(id===RUN)$('runbar').hidden=true;if(e!==0)throw e}
 }
 function finish(){
   running=false;$('runbar').hidden=false;setBar(false);$('bmSave').disabled=false;setRung(-1);locked=path.length;
@@ -747,7 +752,7 @@ function runAnim(){const st=animRnd?['spin','simple'][Math.floor(Math.random()*2
 const ZOF=c=>Math.log2(c.s),ZNOW=()=>Math.log2(cam.s);
 /* jump straight to the result: Instant mode, and the Skip button */
 function finishNow(){
-  camFx=null;hl=null;swStop();swQuiet=false;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
+  camFx=null;hl=null;swStop();swQuiet=false;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;pinBlink=null;
   $('vig').style.opacity=0;hud('');
   path.forEach((_,l)=>lockSlot(l));const L=path.length-1;setRung(L);prevB=path[L].parent;gridB=path[L].cell;gridA=0;
   camAt(L===9?fit(path[7].cell,.7):fit(path[L].cell,.6),0);
@@ -877,9 +882,9 @@ async function lookupPlace(){
 const status0=$('status').innerHTML;
 function clearMarker(){
   curPlace=null;$('place').hidden=true;$('place').innerHTML='';
-  ++RUN;swStop(true);swQuiet=false;running=false;camFx=null;hl=null;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;
+  ++RUN;swStop(true);swQuiet=false;running=false;camFx=null;hl=null;brackets=lockFx=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;pinBlink=null;
   path=null;pin=null;locked=0;gridB=B;prevB=null;gridA=1;
-  $('vig').style.opacity=0;hud('');resetPanel();setRung(-1);$('runbar').hidden=true;
+  $('vig').style.opacity=0;hud('');resetPanel();setRung(-1);$('drumwin').classList.remove('show');$('runbar').hidden=true;
   $('copy').disabled=$('clear').disabled=$('bmSave').disabled=true;$('share').disabled=$('copyCode').disabled=$('copyText').disabled=true;
   $('shareTxt').textContent='Find a DIGIPIN first, then share it here.';$('shareNote').textContent='';status(status0);
 }
