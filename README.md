@@ -19,7 +19,7 @@ Click anywhere in India and watch it find the 10-character [DIGIPIN](https://www
 - Share with privacy: exact spot (≈3.8 m box), hide the last character (≈15 m box) or hide the last two (≈60 m box). Share, Copy code or Copy message.
 - `#39J49LL8T4` at the end of the page address opens straight to that code (when hosted).
 
-The grid follows the DIGIPIN technical document from the Department of Posts: bounding box 2.5–38.5°N, 63.5–99.5°E, 4×4 grid per level, symbols `F C 9 8 / J 3 2 7 / K 4 5 6 / L M P T`. Example check: Dak Bhawan (28.622788, 77.213033) → `39J-49L-L8T4`.
+The grid follows the DIGIPIN technical document from the Department of Posts: bounding box 2.5–38.5°N, 63.5–99.5°E, 4×4 grid per level, symbols `F C 9 8 / J 3 2 7 / K 4 5 6 / L M P T`. Example check: Dak Bhawan (28.622788, 77.213033) → `39J49LL8T4` (shown as 39J 49LL 8T4).
 
 `tools/prep_geo.py` builds `offline/geo.json` from Natural Earth (public domain).
 
@@ -33,3 +33,7 @@ Each commit is one iteration of the design, in order. Every version of the real-
 - Map library: MapLibre GL JS (BSD-3-Clause). Maps: OpenFreeMap, VersaTiles, OpenStreetMap (© OpenStreetMap contributors, ODbL), Esri World Imagery.
 - Borders and the offline outline map: Natural Earth (public domain).
 - The DIGIPIN grid follows the Department of Posts technical document. This is an unofficial site, not made by India Post.
+
+## How codes are shown
+
+Following India Post's DIGIPIN representation guidelines (github.com/INDIAPOST-gov/digipin): the DIGIPIN symbol comes first, then the code in 3-4-3 groups with spaces (39J 49LL 8T4), and never with hyphens. Copied codes, links and QR codes use the 10 characters with nothing in between (39J49LL8T4). The symbol is drawn as an inline SVG traced from the official DIGIPIN_Logo.png. Saved places and history keep their old internal keys, so nothing saved is lost.
