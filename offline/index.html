@@ -134,7 +134,7 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
 .qrbox{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:4px}
 .qrbox[hidden]{display:none}
 .qrimg{width:150px;height:150px;background:#fff;border-radius:10px;padding:8px;box-shadow:0 1px 4px rgba(0,0,0,.15);flex:none}
-.qrimg svg{display:block;width:100%;height:100%}
+.qrimg img{display:block;width:100%;height:100%;image-rendering:pixelated}
 .qrside{display:flex;flex-direction:column;gap:8px;flex:1;min-width:150px}
 .qrside .seg{grid-template-columns:1fr 1fr}
 /* ---------- phones: full-screen map; the panel is a drawer behind ☰; the DIGIPIN, place and level ride on the map, all see-through ---------- */
@@ -253,7 +253,7 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
             <button data-t="g" aria-pressed="true">Google Maps<small>works for anyone</small></button>
             <button data-t="f" aria-pressed="false">This site<small>shows the DIGIPIN</small></button>
           </div>
-          <button id="qrDl">Download PNG</button>
+          <span class="small" style="font-size:12px;color:var(--mute)">To keep it, right-click or long-press the code and save the picture.</span>
         </div>
       </div>
       <span class="small" id="shareNote" aria-live="polite"></span>
@@ -694,17 +694,14 @@ const hosted=()=>/^https?:$/.test(location.protocol);
 function qrUrl(){const {n,p}=shareCode(),c=ctr(p[n-1].cell);
   return qrTo==='f'&&hosted()?`${location.origin+location.pathname}#${fmt(p).replace(/-/g,'')}`:`https://www.google.com/maps?q=${c[0].toFixed(6)},${c[1].toFixed(6)}`}
 function qrMake(){const q=qrcode(0,'M');q.addData(qrUrl());q.make();return q}
-function qrDraw(){if($('qrBox').hidden||!path||running)return;const q=qrMake(),k=q.getModuleCount();let d='';
-  for(let r=0;r<k;r++)for(let c=0;c<k;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;
-  $('qrImg').innerHTML=`<svg viewBox="-2 -2 ${k+4} ${k+4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${k+4}" height="${k+4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
-  $('qrImg').title=qrUrl()}
+function qrPng(){const q=qrMake(),k=q.getModuleCount(),m=12,pad=4,cv=document.createElement('canvas');cv.width=cv.height=(k+pad*2)*m;
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#000';
+  for(let r=0;r<k;r++)for(let c=0;c<k;c++)if(q.isDark(r,c))g.fillRect((c+pad)*m,(r+pad)*m,m,m);return cv.toDataURL('image/png')}
+function qrDraw(){if($('qrBox').hidden||!path||running)return;$('qrImg').innerHTML=`<img src="${qrPng()}" alt="QR code for ${esc(qrUrl())}">`;$('qrImg').title=qrUrl()}
 $('qrBtn').addEventListener('click',()=>{const b=$('qrBox');b.hidden=!b.hidden;$('qrBtn').setAttribute('aria-expanded',!b.hidden);qrDraw()});
 {const f=$('qrTo').children[1];if(!hosted()){f.disabled=true;f.title='Only when the site is opened from the web'}}
 $('qrTo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;qrTo=b.dataset.t;[...$('qrTo').children].forEach(x=>x.setAttribute('aria-pressed',x===b));qrDraw()});
-$('qrDl').addEventListener('click',()=>{if(!path)return;const q=qrMake(),k=q.getModuleCount(),m=12,pad=4,cv=document.createElement('canvas');cv.width=cv.height=(k+pad*2)*m;
-  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#000';
-  for(let r=0;r<k;r++)for(let c=0;c<k;c++)if(q.isDark(r,c))g.fillRect((c+pad)*m,(r+pad)*m,m,m);
-  const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download=`DIGIPIN-${fmt(shareCode().p).replace(/-/g,'')}.png`;document.body.appendChild(a);a.click();a.remove()});
+if($('qrDl'))$('qrDl').addEventListener('click',()=>{if(!path)return;const a=document.createElement('a');a.href=qrPng();a.download=`DIGIPIN-${fmt(shareCode().p).replace(/-/g,'')}.png`;document.body.appendChild(a);a.click();a.remove()});
 /* ---------- share, privacy, enter a code ---------- */
 let prec=10;
 function doneMsg(){
