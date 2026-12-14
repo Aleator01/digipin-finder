@@ -26,3 +26,10 @@ The grid follows the DIGIPIN technical document from the Department of Posts: bo
 ## History note
 
 Each commit is one iteration of the design, in order. Every version of the real-map `index.html` matches the original file from that round byte for byte. Versions 2 to 5 and 7 were first rebuilt by undoing later changes, then checked against the saved originals, and were identical. For `offline/index.html`, versions 1, 5 and 8 are the saved originals. Versions 2 to 4 and 7 were rebuilt the same way, and no originals of them were kept to check against.
+
+## Third-party code and data
+
+- QR codes: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT licence, inlined in both pages with its copyright line.
+- Map library: MapLibre GL JS (BSD-3-Clause). Maps: OpenFreeMap, VersaTiles, OpenStreetMap (© OpenStreetMap contributors, ODbL), Esri World Imagery.
+- Borders and the offline outline map: Natural Earth (public domain).
+- The DIGIPIN grid follows the Department of Posts technical document. This is an unofficial site, not made by India Post.
