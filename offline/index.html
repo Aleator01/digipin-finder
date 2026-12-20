@@ -290,7 +290,7 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
           <button data-a="instant" aria-pressed="false">Instant<small>no animation</small></button>
         </div>
         <label class="chk" style="margin-top:8px"><input type="checkbox" id="swChk" checked> Switch style (camera cuts for levels 5–8)</label>
-        <label class="chk" style="margin-top:6px"><input type="checkbox" id="rndChk" checked> Random (Spin or Simple zoom, a different one each time)</label>
+        <label class="chk" style="margin-top:6px"><input type="checkbox" id="rndChk" checked> Random (first Spin + switch, then any of the six: Spin, Simple zoom or Instant, each with or without the switch)</label>
       </div>
       <div>
         <span class="small" style="font-size:13px;color:var(--mute)">Map pointer</span>
@@ -627,6 +627,9 @@ async function run(lat,lon,n=10){
     if(A==='simple')await simpleShow(id);else{
     /* Simple zoom + switch: one smooth zoom through levels 1 to 4, then the switch and glide as in Full show */
     if(A==='zoomswitch')await simpleShow(id,Math.min(SWITCH,path.length)-1);
+    else if(A==='instswitch'){const E=Math.min(SWITCH,path.length);
+      for(let l=0;l<E;l++){lockSlot(l);locked=l+1}setRung(E-1);prevB=path[E-1].parent;gridB=path[E-1].cell;gridA=E<path.length?1:0;
+      camAt(fit(path[E-1].cell,E===path.length?.6:.86),0);await wait(350,id)}
     else for(let l=0;l<Math.min(A==='spinonly'?SWITCH+SWITCH_N:SWITCH,path.length);l++){
       setRung(l);hud(`LEVEL ${l+1} · ${SIZE[l]}`);
       await slot(l,id);await lockCell(l,id);
@@ -857,8 +860,12 @@ function setRnd(v){animRnd=!!v;$('rndChk').checked=animRnd;$('anim').classList.t
 $('rndChk').addEventListener('change',e=>setRnd(e.target.checked));setRnd(animRnd);
 var animSw=true;try{animSw=localStorage.getItem('digipin-switch')!=='0'}catch(e){}
 $('swChk').checked=animSw;$('swChk').addEventListener('change',e=>{animSw=e.target.checked;try{localStorage.setItem('digipin-switch',animSw?'1':'0')}catch(e){}});
-/* the style for one run: instant, full (spin + switch), spinonly, zoomswitch (simple + switch) or simple */
-function runAnim(){const st=animRnd?['spin','simple'][Math.floor(Math.random()*2)]:anim;return st==='instant'?'instant':st==='spin'?(animSw?'full':'spinonly'):(animSw?'zoomswitch':'simple')}
+/* the style for one run: full (spin + switch), spinonly, zoomswitch (simple + switch), simple, instswitch (instant + switch) or instant */
+var rndFirst=true;
+const RND_STYLES=['full','spinonly','zoomswitch','simple','instswitch','instant'];
+function runAnim(){
+  if(animRnd){if(rndFirst){rndFirst=false;return'full'}return RND_STYLES[Math.floor(Math.random()*RND_STYLES.length)]}
+  return anim==='instant'?(animSw?'instswitch':'instant'):anim==='spin'?(animSw?'full':'spinonly'):(animSw?'zoomswitch':'simple')}
 const ZOF=c=>Math.log2(c.s),ZNOW=()=>Math.log2(cam.s);
 /* jump straight to the result: Instant mode, and the Skip button */
 function finishNow(){
