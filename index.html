@@ -415,7 +415,9 @@ function style(){
     /* borders inside India: the same boundary layers the street map uses (states, union territories, districts),
      redrawn light so they read on imagery; country and disputed lines stay hidden (India-view lines are drawn instead) */
   const inner=L.layers.filter(l=>l.type==='line'&&l['source-layer']==='boundary'&&!/^(boundary_2|boundary_disputed)$|^boundary-country/.test(l.id)).map(l=>({...l,id:'sb_'+l.id,
-    layout:{...(l.layout||{}),visibility:vis(satBorders)},paint:{...(l.paint||{}),'line-color':'#ffffff','line-opacity':.7}}));
+    layout:{...(l.layout||{}),visibility:vis(satBorders)},paint:{...(l.paint||{}),'line-color':'#ffffff','line-opacity':.85,'line-dasharray':[2,1],
+      /* states and union territories (levels 3-4) thicker than districts (5-6) */
+      'line-width':['interpolate',['linear'],['zoom'],5,['case',['<=',['get','admin_level'],4],1.5,.6],10,['case',['<=',['get','admin_level'],4],2.6,1.2]]}}));
   const states=inner.length?inner:[{id:'sb_state',type:'line',source:'openmaptiles','source-layer':'boundary',filter:['all',['>=',['to-number',['get','admin_level']],3],['<=',['to-number',['get','admin_level']],6],['!=',['to-number',['get','maritime']],1]],
     layout:{'line-join':'round',visibility:vis(satBorders)},paint:{'line-color':'#ffffff','line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],3,.6,8,1.4,12,2],'line-dasharray':[3,2]}}];
   return{version:8,glyphs:L.glyphs,sprite:L.sprite,sources:{base,openmaptiles:L.sources.openmaptiles},layers:[{id:'base',type:'raster',source:'base'},...roads,...states,...labs]};
