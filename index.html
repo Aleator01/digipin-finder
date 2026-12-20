@@ -412,10 +412,13 @@ function style(){
   const roads=L.layers.filter(l=>l.type==='line'&&l['source-layer']==='transportation').map(l=>({...l,id:'sr_'+l.id,layout:{...(l.layout||{}),visibility:vis(satRoads)},paint:{...(l.paint||{}),'line-opacity':.5}}));
   const labs=L.layers.filter(l=>l.type==='symbol'&&SAT_LAB.includes(l['source-layer'])).map(l=>({...l,id:'sl_'+l.id,layout:{...(l.layout||{}),visibility:vis(satLabels)},
     paint:{...(l.paint||{}),'text-color':'#fff','text-halo-color':'rgba(0,0,0,.8)','text-halo-width':1.3,'text-opacity':.82,'icon-opacity':.8}}));
-    /* state and union territory lines inside India (OpenStreetMap admin levels 3-4, not at sea) */
-  const states={id:'sb_state',type:'line',source:'openmaptiles','source-layer':'boundary',filter:['all',['>=',['to-number',['get','admin_level']],3],['<=',['to-number',['get','admin_level']],4],['!=',['to-number',['get','maritime']],1]],
-    layout:{'line-join':'round',visibility:vis(satBorders)},paint:{'line-color':'#ffffff','line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],3,.6,8,1.4,12,2],'line-dasharray':[3,2]}};
-  return{version:8,glyphs:L.glyphs,sprite:L.sprite,sources:{base,openmaptiles:L.sources.openmaptiles},layers:[{id:'base',type:'raster',source:'base'},...roads,states,...labs]};
+    /* borders inside India: the same boundary layers the street map uses (states, union territories, districts),
+     redrawn light so they read on imagery; country and disputed lines stay hidden (India-view lines are drawn instead) */
+  const inner=L.layers.filter(l=>l.type==='line'&&l['source-layer']==='boundary'&&!/^(boundary_2|boundary_disputed)$|^boundary-country/.test(l.id)).map(l=>({...l,id:'sb_'+l.id,
+    layout:{...(l.layout||{}),visibility:vis(satBorders)},paint:{...(l.paint||{}),'line-color':'#ffffff','line-opacity':.7}}));
+  const states=inner.length?inner:[{id:'sb_state',type:'line',source:'openmaptiles','source-layer':'boundary',filter:['all',['>=',['to-number',['get','admin_level']],3],['<=',['to-number',['get','admin_level']],6],['!=',['to-number',['get','maritime']],1]],
+    layout:{'line-join':'round',visibility:vis(satBorders)},paint:{'line-color':'#ffffff','line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],3,.6,8,1.4,12,2],'line-dasharray':[3,2]}}];
+  return{version:8,glyphs:L.glyphs,sprite:L.sprite,sources:{base,openmaptiles:L.sources.openmaptiles},layers:[{id:'base',type:'raster',source:'base'},...roads,...states,...labs]};
 }
 const map=new maplibregl.Map({container:'map',style:style(),bounds:[[B.minLon,B.minLat],[B.maxLon,B.maxLat]],fitBoundsOptions:{padding:20},
   maxZoom:24,minZoom:2,dragRotate:false,pitchWithRotate:false,renderWorldCopies:false,attributionControl:{compact:true}});
@@ -431,7 +434,7 @@ function syncLayerUI(){$('lyMap').setAttribute('aria-pressed',layer==='map');$('
   [...$('prov').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===prov))}
 async function applyStyle(){if(layer==='sat'){try{await lib()}catch(e){}}map.setStyle(style(),{diff:false})}
 function setLayer(l){if(l==='sat'&&prov==='vt')return;layer=l;ofmErr=0;syncLayerUI();applyStyle()}
-function satVis(){if(layer!=='sat'||!map.getStyle())return;for(const l of map.getStyle().layers){if(l.id.startsWith('sl_'))map.setLayoutProperty(l.id,'visibility',satLabels?'visible':'none');if(l.id.startsWith('sr_'))map.setLayoutProperty(l.id,'visibility',satRoads?'visible':'none')}for(const id of['inb','inb-halo','sb_state'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',satBorders?'visible':'none')}
+function satVis(){if(layer!=='sat'||!map.getStyle())return;for(const l of map.getStyle().layers){if(l.id.startsWith('sl_'))map.setLayoutProperty(l.id,'visibility',satLabels?'visible':'none');if(l.id.startsWith('sr_'))map.setLayoutProperty(l.id,'visibility',satRoads?'visible':'none')}for(const l of map.getStyle().layers)if(l.id==='inb'||l.id==='inb-halo'||l.id.startsWith('sb_'))map.setLayoutProperty(l.id,'visibility',satBorders?'visible':'none')}
 /* borders: the base maps draw disputed borders as they are on the ground; hide their country borders and draw India's official view instead (Natural Earth, India point of view) */
 var inbData=null;
 map.on('style.load',async()=>{const st=map.getStyle();let paint=null,before;
