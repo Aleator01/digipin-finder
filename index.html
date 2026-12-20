@@ -498,7 +498,8 @@ function gInfo(){const w=B.maxLon-B.minLon,h=B.maxLat-B.minLat,top=parKm(B.maxLa
 function setGlobe(on){if(on===globe)return;
   if(on&&running)stopRun&&stopRun();
   globe=on;$('globe').setAttribute('aria-pressed',on);fig.classList.toggle('globe-on',on);$('globeInfo').hidden=!on;
-  if(on){gInfo();const go=()=>{gAdd();map.easeTo({center:[(B.minLon+B.maxLon)/2,innerWidth<=820?32:(B.minLat+B.maxLat)/2-4],zoom:innerWidth<=820?1.5:2,duration:1200})};map.isStyleLoaded()?go():map.once('style.load',go)}
+  if(on){gInfo();const go=()=>{gAdd();map.easeTo({center:[(B.minLon+B.maxLon)/2,innerWidth<=820?32:(B.minLat+B.maxLat)/2-4],zoom:innerWidth<=820?1.5:2,duration:1200})};/* isStyleLoaded() is false while tiles are still coming in, so try at once and retry when the map settles */
+    try{go()}catch(e){map.once('idle',()=>{try{go()}catch(x){}})}}
   else{gRemove();map.fitBounds([[B.minLon,B.minLat],[B.maxLon,B.maxLat]],{padding:20,duration:900})}}
 function gRefresh(){if(!globe||!map.getSource('g_sel'))return;const d=gData();map.getSource('g_sel').setData(d.sel);map.getSource('g_pin').setData(d.pin)}
 $('globe').addEventListener('click',()=>setGlobe(!globe));
