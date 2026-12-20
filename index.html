@@ -8,7 +8,7 @@
 <title>DIGIPIN finder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" rel="stylesheet">
 <style>
 /* VOICE: playful arcade energy on top of a precise national grid.
    IDEA: a postal survey sheet that behaves like a slot machine, then a game camera.
@@ -157,6 +157,14 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
 .qrimg img{display:block;width:100%;height:100%;image-rendering:pixelated}
 .qrside{display:flex;flex-direction:column;gap:8px;flex:1;min-width:150px}
 .qrside .seg{grid-template-columns:1fr 1fr}
+.globebtn{position:absolute;right:16px;bottom:142px;z-index:5;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--card) 80%,transparent);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.18);color:var(--ink)}
+.globebtn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.globeinfo{position:absolute;left:16px;top:16px;z-index:6;max-width:330px;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.45;
+  background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.15)}
+.globeinfo[hidden]{display:none}
+.globeinfo b{color:#c8102e}
+.fig.globe-on .hint,.fig.globe-on .drumwin,.fig.globe-on .scalebar{display:none}
 /* ---------- phones: full-screen map; the panel is a drawer behind ☰; the DIGIPIN, place and level ride on the map, all see-through ---------- */
 .burger,.lybtn{display:none}
 .scrim{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.28)}
@@ -189,6 +197,9 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
   .lybtn{display:grid}
   .locbtn,.lybtn{right:10px;width:42px;height:42px;background:color-mix(in srgb,var(--card) 65%,transparent)}
   .locbtn{bottom:30px}
+  .globebtn{right:10px;bottom:130px;width:42px;height:42px}
+  .globeinfo{left:8px;right:8px;top:56px;max-width:none;font-size:12px;padding:8px 12px}
+  .fig.globe-on>.place{display:none}
   .lybtn{position:absolute;bottom:80px;z-index:5;min-height:0;padding:0;border-radius:50%;place-items:center;border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.18);color:var(--ink)}
   .runbar{top:auto;bottom:28px;left:50%;right:auto;transform:translateX(-50%);gap:6px}
   .runbar button{width:42px;height:42px;padding:0;min-height:0;font-size:16px;border-radius:12px;background:rgba(20,20,20,.42)}
@@ -223,6 +234,8 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
     <div class="ctxmenu" id="ctx" role="menu" hidden><button role="menuitem" data-g="view">Open this view in Google Maps</button><button role="menuitem" data-g="spot">Open this spot in Google Maps</button></div>
     <div class="drumwin" id="drumwin" aria-live="polite"><ol id="ladder"></ol></div>
     <div class="runbar" id="runbar" hidden><button id="stop" aria-label="Stop the animation">■<span class="lbl"> Stop</span></button><button id="skip" aria-label="Skip to the result"><span class="lbl">Skip </span>▸▸</button><button id="replay2" aria-label="Replay the animation" hidden>↻<span class="lbl"> Replay</span></button><button id="clear2" aria-label="Clear the marker">✕<span class="lbl"> Clear marker</span></button></div>
+    <button class="globebtn" id="globe" aria-pressed="false" aria-label="Globe view: see the DIGIPIN grid on the round Earth" title="Globe view"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></button>
+    <div class="globeinfo" id="globeInfo" hidden></div>
     <button class="locbtn" id="loc" aria-label="Show my current location" title="Show my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
     <div class="layers"><button id="lyMap" aria-pressed="true">Map</button><button id="lySat" aria-pressed="false" title="Esri satellite imagery">Satellite</button></div>
@@ -346,7 +359,7 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
     <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Street map: OpenFreeMap, © OpenStreetMap contributors. Satellite © Esri, Maxar, Earthstar Geographics. Levels 5 to 8 (◆) use the switch style camera with its sound; levels 9 and 10 glide in smoothly.</p>
   </aside>
 </div>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
 <script>
 {
 const B={minLat:2.5,maxLat:38.5,minLon:63.5,maxLon:99.5};
@@ -438,6 +451,59 @@ function toVt(){if(!onOfm())return;setProv('vt',true);map.once('idle',()=>{const
 map.on('error',e=>{if(!onOfm())return;const u=(e&&e.error&&(e.error.url||e.error.message))||'';
   if(/openfreemap/.test(u)||!map.isStyleLoaded()){if(!ofmOk||++ofmErr>=4)toVt()}});
 map.on('style.load',()=>{if(onOfm())ofmOk=true});
+/* ---------- globe view: the DIGIPIN grid drawn on the round Earth ----------
+   DIGIPIN cuts its box in equal steps of latitude and longitude. On a globe, lines of longitude meet towards the pole,
+   so every square is narrower at its top than at its bottom, and the top row is narrower than the bottom row. */
+var globe=false;
+const RE=6371.0088,KM_DEG=Math.PI*RE/180;
+const kmFmt=k=>k>=100?Math.round(k).toLocaleString('en-IN')+' km':k>=1?k.toFixed(1)+' km':Math.round(k*1000)+' m';
+const parKm=(lat,dLon)=>KM_DEG*dLon*Math.cos(lat*Math.PI/180),merKm=dLat=>KM_DEG*dLat;
+function gLines(b,n,step){const f=[],dLa=(b.maxLat-b.minLat)/n,dLo=(b.maxLon-b.minLon)/n;
+  for(let i=0;i<=n;i++){const lon=b.minLon+i*dLo,la=[];for(let y=b.minLat;y<b.maxLat-1e-9;y+=step)la.push([lon,y]);la.push([lon,b.maxLat]);f.push(la);
+    const lat=b.minLat+i*dLa,lo=[];for(let x=b.minLon;x<b.maxLon-1e-9;x+=step)lo.push([x,lat]);lo.push([b.maxLon,lat]);f.push(lo)}
+  return{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:f}}}
+const gRing=(c,step)=>gLines(c,1,step);
+function gData(){
+  const lab=[],edge=[];
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){const d=9;lab.push({type:'Feature',properties:{t:G[r][c]},geometry:{type:'Point',coordinates:[B.minLon+(c+.5)*d,B.maxLat-(r+.5)*d]}})}
+  const mid=(B.minLon+B.maxLon)/2,w=B.maxLon-B.minLon,h=B.maxLat-B.minLat;
+  edge.push({type:'Feature',properties:{t:'Top edge '+kmFmt(parKm(B.maxLat,w))},geometry:{type:'Point',coordinates:[mid,B.maxLat+1.2]}});
+  edge.push({type:'Feature',properties:{t:'Bottom edge '+kmFmt(parKm(B.minLat,w))},geometry:{type:'Point',coordinates:[mid,B.minLat-1.2]}});
+  edge.push({type:'Feature',properties:{t:'Side '+kmFmt(merKm(h))},geometry:{type:'Point',coordinates:[B.minLon-1.5,(B.minLat+B.maxLat)/2]}});
+  const sel=[];if(path)for(let l=0;l<path.length;l++)sel.push(gRing(path[l].cell,Math.min(.5,(path[l].cell.maxLon-path[l].cell.minLon)/8)));
+  return{l1:gLines(B,4,.5),l2:gLines(B,16,.5),l3:gLines(B,64,.25),lab:{type:'FeatureCollection',features:lab},edge:{type:'FeatureCollection',features:edge},
+    sel:{type:'FeatureCollection',features:sel},pin:{type:'FeatureCollection',features:pin?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[pin[1],pin[0]]}}]:[]}}}
+const G_FONT=['Noto Sans Bold'],G_GLYPHS='https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+function gAdd(){
+  if(!globe||map.getSource('g_l1'))return;
+  try{map.setProjection({type:'globe'})}catch(e){}
+  const d=gData(),dark=layer==='sat'||document.documentElement.dataset.theme==='dark';
+  if(!map.getStyle().glyphs){try{map.setGlyphs(G_GLYPHS)}catch(e){}}
+  for(const k of['l1','l2','l3','lab','edge','sel','pin'])map.addSource('g_'+k,{type:'geojson',data:d[k]});
+  map.addLayer({id:'g_l3',type:'line',source:'g_l3',minzoom:5,paint:{'line-color':RED,'line-width':.6,'line-opacity':.45}});
+  map.addLayer({id:'g_l2',type:'line',source:'g_l2',minzoom:2.6,paint:{'line-color':RED,'line-width':.9,'line-opacity':.6}});
+  map.addLayer({id:'g_l1',type:'line',source:'g_l1',paint:{'line-color':RED,'line-width':2.2}});
+  map.addLayer({id:'g_sel',type:'line',source:'g_sel',paint:{'line-color':'#ffb800','line-width':2.5}});
+  map.addLayer({id:'g_pin',type:'circle',source:'g_pin',paint:{'circle-radius':6,'circle-color':RED,'circle-stroke-color':'#fff','circle-stroke-width':2}});
+  map.addLayer({id:'g_lab',type:'symbol',source:'g_lab',layout:{'text-field':['get','t'],'text-font':G_FONT,'text-size':['interpolate',['linear'],['zoom'],1,14,4,30],'text-allow-overlap':true},
+    paint:{'text-color':RED,'text-halo-color':'rgba(255,255,255,.85)','text-halo-width':2}});
+  map.addLayer({id:'g_edge',type:'symbol',source:'g_edge',layout:{'text-field':['get','t'],'text-font':G_FONT,'text-size':13,'text-allow-overlap':true},
+    paint:{'text-color':dark?'#fff':'#222','text-halo-color':dark?'rgba(0,0,0,.8)':'rgba(255,255,255,.9)','text-halo-width':2}});
+}
+function gRemove(){for(const id of['g_edge','g_lab','g_pin','g_sel','g_l1','g_l2','g_l3'])if(map.getLayer(id))map.removeLayer(id);
+  for(const k of['l1','l2','l3','lab','edge','sel','pin'])if(map.getSource('g_'+k))map.removeSource('g_'+k);
+  try{map.setProjection({type:'mercator'})}catch(e){}}
+function gInfo(){const w=B.maxLon-B.minLon,h=B.maxLat-B.minLat,top=parKm(B.maxLat,w),bot=parKm(B.minLat,w),side=merKm(h),row=parKm(B.maxLat,9),row4=parKm(B.minLat,9);
+  $('globeInfo').innerHTML=`<b>The DIGIPIN box on the round Earth.</b> It is cut in equal steps of latitude and longitude, and lines of longitude get closer together going north. So the box's top edge is about <b>${kmFmt(top)}</b> and its bottom edge about <b>${kmFmt(bot)}</b>, while each side is about ${kmFmt(side)}. A top-row square (like F) is about ${kmFmt(row)} wide at its top, a bottom-row square (like L) about ${kmFmt(row4)} at its bottom. Distances are on a sphere, so treat them as approximate.`}
+function setGlobe(on){if(on===globe)return;
+  if(on&&running)stopRun&&stopRun();
+  globe=on;$('globe').setAttribute('aria-pressed',on);fig.classList.toggle('globe-on',on);$('globeInfo').hidden=!on;
+  if(on){gInfo();const go=()=>{gAdd();map.easeTo({center:[(B.minLon+B.maxLon)/2,innerWidth<=820?32:(B.minLat+B.maxLat)/2-4],zoom:innerWidth<=820?1.5:2,duration:1200})};map.isStyleLoaded()?go():map.once('style.load',go)}
+  else{gRemove();map.fitBounds([[B.minLon,B.minLat],[B.maxLon,B.maxLat]],{padding:20,duration:900})}}
+function gRefresh(){if(!globe||!map.getSource('g_sel'))return;const d=gData();map.getSource('g_sel').setData(d.sel);map.getSource('g_pin').setData(d.pin)}
+$('globe').addEventListener('click',()=>setGlobe(!globe));
+map.on('style.load',()=>{if(globe)gAdd()});
+
 setTimeout(()=>{if(onOfm()&&!ofmOk)toVt()},8000);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>layer!=='sat'&&!document.documentElement.dataset.theme&&applyStyle());
 const interact=on=>['dragPan','scrollZoom','boxZoom','doubleClickZoom','touchZoomRotate','keyboard'].forEach(h=>map[h][on?'enable':'disable']());
@@ -511,6 +577,7 @@ function drawChips(){
 }
 function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+  if(globe)return;
   if(prevB)drawGrid(prevB,.35,false);
   drawGrid(gridB,gridA,true);
   if(path)for(let l=0;l<locked;l++){
@@ -670,6 +737,7 @@ function finish(){
   $('copy').disabled=false;$('clear').disabled=false;afterDone();histAdd();lookupPlace();
 }
 async function run(lat,lon,n=10){
+  if(globe){globe=false;$('globe').setAttribute('aria-pressed',false);fig.classList.remove('globe-on');$('globeInfo').hidden=true;gRemove()}
   if(mq.matches)drawer(false);
   const A=runAnim();
   const id=++RUN;running=true;setBar(true);curPlace=null;$('place').hidden=true;$('clear').disabled=false;interact(false);$('runbar').hidden=false;
