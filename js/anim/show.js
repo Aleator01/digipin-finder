@@ -36,7 +36,7 @@ function finish(){
   $('copy').disabled=false;$('clear').disabled=false;afterDone();histAdd();lookupPlace();
 }
 async function run(lat,lon,n=10){
-  if(globe){globe=false;$('globe').setAttribute('aria-pressed',false);fig.classList.remove('globe-on');$('globeInfo').hidden=true;gRemove()}
+  if(globe)$('globeInfo').open=false; /* fold the sizes note away so the run can be seen */
   if(mq.matches)drawer(false);
   const A=runAnim();
   const id=++RUN;running=true;setBar(true);curPlace=null;$('place').hidden=true;$('clear').disabled=false;interact(false);$('runbar').hidden=false;
@@ -49,7 +49,7 @@ async function run(lat,lon,n=10){
   $('bmSave').disabled=true;
   if(A==='instant'){finishNow();return}
   try{
-    const home=fit(B,.94),c=cur();
+    const home=globe?fit(B,.86):homeCam(),c=cur();
     if(Math.abs(c.z-home.z)>.08||Math.abs(c.lng-home.lng)>1||Math.abs(c.lat-home.lat)>1)await fly(home,800,id);
     if(A==='simple')await simpleShow(id);else{
     /* Simple zoom + switch: one smooth zoom through levels 1 to 4, then the switch and glide as in Full show */

@@ -26,4 +26,6 @@ $('ll').addEventListener('input',()=>{const el=$('ll'),pos=el.selectionStart==nu
 $('ll').addEventListener('blur',()=>{if($('ll').value.trim())llCheck(true)});
 $('f').addEventListener('submit',e=>{if(!llCheck(true)){e.preventDefault();e.stopImmediatePropagation()}},true);
 $('cf').addEventListener('submit',e=>{e.preventDefault();findCode($('ci').value)});
-{let started=false;const go=()=>{if(started)return;started=true;const h=decodeURIComponent(location.hash.slice(1));if(h&&!decode(h).err){$('ci').value=h;findCode(h)}};map.once('load',go);setTimeout(go,3000)}
+{let started=false;const go=()=>{if(started)return;started=true;const h=decodeURIComponent(location.hash.slice(1));if(h&&!decode(h).err){$('ci').value=h;findCode(h)}};
+  /* wait for the files after this one too: on a slow connection the map can be ready before they are */
+  const page=new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r)),ready=()=>page.then(go);map.once('load',ready);setTimeout(ready,3000)}

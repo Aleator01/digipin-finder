@@ -10,13 +10,15 @@ The live site is `index.html` + `css/style.css` + the files in `js/`. GitHub Pag
 |---|---|
 | `css/style.css` | All styles (layout, themes, phone layout, drum, runbar) |
 | `js/core/digipin.js` | DIGIPIN grid: bounding box, 4×4 symbols, spiral order, `encode`, display formats (`disp`, `raw`, `fmt`, `DSYM`) |
-| `js/map/map.js` | MapLibre map, providers (OpenFreeMap / VersaTiles / OSM), satellite layers, India-view borders, automatic fallback |
-| `js/map/globe.js` | Globe view: the grid on the round Earth, level by level |
-| `js/map/view.js` | Map helpers: interaction on/off, canvas size, `P` (project), `cur`, `fit` |
+| `js/map/map.js` | MapLibre map, providers (OpenFreeMap / VersaTiles / OSM), satellite style, automatic fallback |
+| `js/map/layers.js` | Names, district/taluka names, roads and borders on every base map: the switches, `assets/admin-india.pmtiles`, India-view country borders |
+| `js/map/globe.js` | Globe view: projection (`ballSync`, `onBall`), box sizes note, smaller squares while browsing |
+| `js/map/view.js` | Map helpers: interaction on/off, canvas size, `P` (project, flat or globe), `cur`, `fit`, `homeCam` |
 | `js/map/scale.js` | Scale bar (km and m) |
 | `js/map/input.js` | Hover, click to pick, lat/lon form, zoom buttons |
 | `js/map/locate.js` | Current-location button |
 | `js/draw/overlay.js` | Canvas overlay: grid, lit cells, square labels, brackets, pin |
+| `js/draw/lines.js` | Overlay helpers for flat map and globe (`lineTo`, `boxPath`, `boxRect`, `squareChar`); latitude/longitude lines, equator, tropics |
 | `js/sound/sound.js` | Synth sound effects (tick, thunk, boom, whoosh) |
 | `js/sound/switch-data.js` | The switch recording (`assets/switch-slow.mp3`) as base64. Don't edit by hand |
 | `js/anim/timing.js` | Run id, `wait`, ease curves, `tween`, smooth camera `fly` |
@@ -26,7 +28,7 @@ The live site is `index.html` + `css/style.css` + the files in `js/`. GitHub Pag
 | `js/ui/panel.js` | Code slots, level drum, sample buttons, status line, HUD |
 | `js/ui/mobile.js` | Phones: drawer behind ☰, code/place bars on the map, layers button |
 | `js/ui/inputs.js` | DIGIPIN box and lat/lon box checks, code box submit, `#CODE` link on load |
-| `js/ui/settings.js` | Theme, map pointer, satellite labels/roads/borders, square labels checkbox |
+| `js/ui/settings.js` | Theme, map pointer, square labels checkbox |
 | `js/ui/context-menu.js` | Right-click / long-press menu: open in Google Maps |
 | `js/ui/bookmarks.js` | Saved places |
 | `js/ui/history.js` | Clear marker, Recent history |
@@ -34,6 +36,7 @@ The live site is `index.html` + `css/style.css` + the files in `js/`. GitHub Pag
 | `js/share/share.js` | Share box, privacy levels, share text, enter-a-DIGIPIN decode |
 | `js/share/qr.js` | QR code (what it opens, PNG, download) |
 | `js/vendor/qrcode.js` | qrcode-generator (MIT), unchanged |
+| `js/vendor/pmtiles.js` | pmtiles 4.5.0 (BSD-3-Clause), unchanged |
 | `js/services/search.js` | Place search (Photon / Nominatim), shared 1 request/s limiter, run limit |
 | `js/services/places.js` | Place name for a spot (Nominatim, Photon, India Post PIN) |
 | `js/main.js` | Starts the overlay frame loop, last, once every file has loaded |
@@ -42,5 +45,9 @@ The live site is `index.html` + `css/style.css` + the files in `js/`. GitHub Pag
 
 - These are plain scripts (not ES modules) that share one global scope, loaded in the order of the `<script>` tags at the end of `index.html`. A file may use anything from files above it at load time; anything from any file inside functions that run later (clicks, map events, timers).
 - Don't call a function from a later file at the top level of a file. Put start-up work that needs everything in `js/main.js`.
+- Never put a personal name in code, comments, docs or commit messages. The levels 5 to 8 animation is called the "switch style" animation.
+- The overlay draws the grid in both views. Use `boxPath` / `boxRect` / `lineTo` rather than `P` of two corners, or it will be wrong on the globe.
+- The keys `digipin-show-*`, `digipin-latlon`, `digipin-tropics` in localStorage hold the map layer switches.
+- `assets/admin-india.pmtiles` is built by `tools/build_admin.sh`. Test through a web server that supports range requests (GitHub Pages does; `python -m http.server` does not, and then only the base map's own borders show).
 - New file: add its `<script>` tag in the right place and a line in the table above.
 - `offline/index.html` (the artifact version) stays one self-contained file on purpose.

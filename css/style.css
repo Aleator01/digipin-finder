@@ -149,10 +149,20 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
   background:color-mix(in srgb,var(--card) 80%,transparent);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.18);color:var(--ink)}
 .globebtn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .globeinfo{position:absolute;left:16px;top:16px;z-index:6;max-width:330px;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.45;
-  background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.15)}
+  background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.15)}
 .globeinfo[hidden]{display:none}
 .globeinfo b{color:#e23a55}
-.fig.globe-on .hint,.fig.globe-on .drumwin,.fig.globe-on .scalebar{display:none}
+.globeinfo summary{cursor:pointer;font-weight:600}
+.globeinfo p{margin:8px 0 0}
+.globeinfo table{border-collapse:collapse;margin-top:8px;width:100%;font-size:12px}
+.globeinfo th,.globeinfo td{text-align:right;padding:2px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.globeinfo th:first-child,.globeinfo td:first-child{text-align:left}
+.globeinfo th{font-weight:500;color:var(--mute)}
+#gLvl{color:var(--mute)}
+.fig.globe-on .hint{display:none}
+.fig.globe-on:not(.globe-near) .scalebar{display:none}
+.chk.sub{margin-left:26px}
+.chk:has(input:disabled){opacity:.5;cursor:default}
 /* ---------- phones: full-screen map; the panel is a drawer behind ☰; the DIGIPIN, place and level ride on the map, all see-through ---------- */
 .burger,.lybtn{display:none}
 .scrim{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.28)}
@@ -186,8 +196,7 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
   .locbtn,.lybtn{right:10px;width:42px;height:42px;background:color-mix(in srgb,var(--card) 65%,transparent)}
   .locbtn{bottom:30px}
   .globebtn{right:10px;bottom:130px;width:42px;height:42px}
-  .globeinfo{left:8px;right:8px;top:56px;max-width:none;font-size:12px;padding:8px 12px}
-  .fig.globe-on>.place{display:none}
+  .globeinfo{left:8px;right:auto;top:88px;max-width:calc(100% - 16px);font-size:12px;padding:8px 12px}
   .lybtn{position:absolute;bottom:80px;z-index:5;min-height:0;padding:0;border-radius:50%;place-items:center;border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.18);color:var(--ink)}
   .runbar{top:auto;bottom:28px;left:50%;right:auto;transform:translateX(-50%);gap:6px}
   .runbar button{width:42px;height:42px;padding:0;min-height:0;font-size:16px;border-radius:12px;background:rgba(20,20,20,.42)}

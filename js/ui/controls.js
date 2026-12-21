@@ -7,7 +7,7 @@ function stopRun(){if(!running)return;++RUN;swStop(true);swQuiet=false;running=f
 $('stop').addEventListener('click',stopRun);
 addEventListener('keydown',e=>{if(e.key==='Escape')stopRun()});
 $('replay').addEventListener('click',()=>last&&pick(last[0],last[1],acc,last[2]));
-$('home').addEventListener('click',async()=>{const id=++RUN;running=false;interact(true);fx.gray=fx.blur=0;brackets=lockFx=null;$('vig').style.opacity=0;hud('');gridB=B;prevB=null;gridA=1;try{await fly(fit(B,.94),1000,id)}catch(e){}});
+$('home').addEventListener('click',async()=>{const id=++RUN;running=false;interact(true);fx.gray=fx.blur=0;brackets=lockFx=null;$('vig').style.opacity=0;hud('');gridB=B;prevB=null;gridA=1;try{await fly(homeCam(),1000,id)}catch(e){}});
 $('copy').addEventListener('click',async()=>{const t=raw(path);try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy DIGIPIN',1500)}catch(e){status(`Copy was blocked here. Your code is <b>${t}</b>; select it to copy.`)}});
 $('fast').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);SP=on?.4:(reduce?.25:1)});
 $('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.setAttribute('aria-pressed',sound);e.currentTarget.textContent=sound?'Sound on':'Sound off'});
