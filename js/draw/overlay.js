@@ -61,6 +61,7 @@ function draw(){
   ballSync();drawBack();
   if(prevB)drawGrid(prevB,.35,false);
   drawGrid(gridB,gridA,true);
+  if(gameOn)gameDraw();
   if(globe)gSizes(ctx);
   const stroke=(b,ink,w)=>{ctx.beginPath();boxPath(ctx,b);ctx.strokeStyle=ink;ctx.lineWidth=w;ctx.stroke()},wide=q=>!q||q.x1-q.x0>W*3;
   if(path)for(let l=0;l<locked;l++){

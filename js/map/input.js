@@ -8,7 +8,7 @@ map.on('mousemove',e=>{
   hover=r>=0&&r<4&&c>=0&&c<4?{r,c}:null;
 });
 map.on('zoomstart',()=>hover=null);
-map.on('click',e=>{if(Date.now()-lpDone<1500)return;if(!running&&onEarth(e))pick(e.lngLat.lat,e.lngLat.lng)});
+map.on('click',e=>{if(Date.now()-lpDone<1500)return;if(gameOn){gameTap(e);return}if(!running&&onEarth(e))pick(e.lngLat.lat,e.lngLat.lng)});
 $('f').addEventListener('submit',e=>{e.preventDefault();const m=$('ll').value.match(/(-?\d+(?:\.\d+)?)[^\d-]+(-?\d+(?:\.\d+)?)/);if(!m){status('Type two numbers: latitude, then longitude. For example 28.622788, 77.213033.');return}pick(+m[1],+m[2])});
 $('samples').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=SAMPLES[+b.dataset.i];$('ll').value=`${s[1]}, ${s[2]}`;pick(s[1],s[2])});
 $('zin').onclick=()=>{if(!running)map.easeTo({zoom:map.getZoom()+1,duration:300})};

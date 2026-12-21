@@ -40,8 +40,7 @@ async function run(lat,lon,n=10){
   if(mq.matches)drawer(false);
   const A=runAnim();
   const id=++RUN;running=true;setBar(true);curPlace=null;$('place').hidden=true;$('clear').disabled=false;interact(false);$('runbar').hidden=false;
-  if(!AC&&sound){try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'})}catch(e){}}
-  if(AC&&AC.state==='suspended')AC.resume();
+  audioUp();
   swDecode();swStop();camFx=null;
   last=[lat,lon,n];path=encode(lat,lon).slice(0,n);pin=n===10?[lat,lon]:null;locked=0;$('share').disabled=$('copyCode').disabled=$('copyText').disabled=$('qrBtn').disabled=true;$('qrBox').hidden=true;$('qrBtn').setAttribute('aria-expanded',false);gridB=B;prevB=null;gridA=1;lockFx=null;brackets=null;fx.gray=fx.blur=0;fx.bright=1;pinDrop=0;pinBlink=null;
   resetPanel();$('copy').disabled=true;$('replay').disabled=false;$('hint').style.opacity=0;hud('');$('vig').style.opacity=0;
