@@ -35,10 +35,10 @@ function admFont(){if(prov==='vt'&&layer==='map')return['noto_sans_regular'];
 function admAdd(before){
   if(map.getSource('adm'))return;
   const light=layer!=='sat'&&!(dark()&&prov!=='osm'),sat=layer==='sat',ink=sat?'#fff':light?'#6f6390':'#a79fc4',under=map.getLayer(before)?before:undefined;
-  map.addSource('adm',{type:'vector',url:'pmtiles://'+ADM_URL,attribution:'Districts © OpenStreetMap, talukas LGD / Survey of India'});
+  map.addSource('adm',{type:'vector',url:'pmtiles://'+ADM_URL,attribution:'LGD / Survey of India'});
   const line=(id,l,minzoom,width,dash,op)=>map.addLayer({id,type:'line',source:'adm','source-layer':'lines',minzoom,filter:['==',['get','l'],l],layout:{'line-join':'round'},
     paint:{'line-color':ink,'line-opacity':op,'line-dasharray':dash,'line-width':['interpolate',['linear'],['zoom'],...width]}},under);
-  line('adm_taluka',6,8,[8,.5,13,1.2],[2,2],sat?.65:.6);
+  line('adm_taluka',6,8,sat?[8,.9,13,1.6]:[8,.5,13,1.2],[2,2],sat?.8:.6);
   line('adm_district',5,5,[5,.5,10,1.4,14,2],[4,2],sat?.85:.75);
   line('adm_state',4,3,[3,.7,6,1.5,10,2.8],[5,1.5],.9);
   const by=(d,t)=>['match',['get','l'],5,d,t];
@@ -53,7 +53,7 @@ var inbData=null;
 function inbAdd(st,before){
   if(!inbData||map.getSource('inb'))return;const sat=layer==='sat',under=map.getLayer(before)?before:undefined;
   const base=st.layers.find(l=>l.type==='line'&&baseCountry(l.id)&&!/outline|disputed/.test(l.id)),paint=base&&{...base.paint};if(paint)delete paint['line-dasharray'];
-  map.addSource('inb',{type:'geojson',data:inbData,attribution:'Borders: Natural Earth (India view)'});
+  map.addSource('inb',{type:'geojson',data:inbData,attribution:'Natural Earth'});
   if(sat)map.addLayer({id:'inb-halo',type:'line',source:'inb',layout:{'line-join':'round'},paint:{'line-color':'rgba(0,0,0,.45)','line-width':3.6}},under);
   map.addLayer({id:'inb',type:'line',source:'inb',layout:{'line-join':'round'},paint:sat?{'line-color':'#ffd166','line-width':1.6,'line-opacity':.9}:(paint||{'line-color':'#8a8299','line-width':1.4})},under)}
 var layGen=0;
