@@ -24,7 +24,7 @@
     <div class="drumwin" id="drumwin" aria-live="polite"><ol id="ladder"></ol></div>
     <div class="runbar" id="runbar" hidden><button id="stop" aria-label="Stop the animation">■<span class="lbl"> Stop</span></button><button id="skip" aria-label="Skip to the result"><span class="lbl">Skip </span>▸▸</button><button id="replay2" aria-label="Replay the animation" hidden>↻<span class="lbl"> Replay</span></button><button id="clear2" aria-label="Clear the marker">✕<span class="lbl"> Clear marker</span></button></div>
     <button class="globebtn" id="globe" aria-pressed="false" aria-label="Globe view: see the DIGIPIN grid on the round Earth" title="Globe view"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></button>
-    <div class="globeinfo" id="globeInfo" hidden></div>
+    <details class="globeinfo" id="globeInfo" hidden></details>
     <button class="locbtn" id="loc" aria-label="Show my current location" title="Show my current location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
     <div class="layers"><button id="lyMap" aria-pressed="true">Map</button><button id="lySat" aria-pressed="false" title="Esri satellite imagery">Satellite</button></div>
@@ -101,10 +101,15 @@
     </details>
     <details class="share fold" id="settings">
       <summary>Settings</summary>
-      <label class="chk"><input type="checkbox" id="lblChk" checked> Show labels on the map squares</label>
-      <label class="chk"><input type="checkbox" id="satLabChk" checked> Satellite: place names</label>
-      <label class="chk"><input type="checkbox" id="satRoadChk" checked> Satellite: roads</label>
-      <label class="chk"><input type="checkbox" id="satBorChk" checked> Satellite: borders (country and state)</label>
+      <span class="small">Shown on every map: street, satellite, flat and globe</span>
+      <label class="chk"><input type="checkbox" id="nameChk" checked> Place names</label>
+      <label class="chk sub"><input type="checkbox" id="admChk" checked> District and taluka names</label>
+      <label class="chk"><input type="checkbox" id="roadChk" checked> Roads</label>
+      <label class="chk"><input type="checkbox" id="borChk" checked> Borders (country, state, district, taluka)</label>
+      <label class="chk"><input type="checkbox" id="latlonChk"> Latitude and longitude lines</label>
+      <label class="chk"><input type="checkbox" id="tropChk" checked> Equator and tropics</label>
+      <label class="chk"><input type="checkbox" id="lblChk" checked> Labels on the DIGIPIN squares</label>
+      <p class="small" id="layNote" style="font-size:12px;margin:0" hidden>The Standard map is a ready-made picture, so the names, roads and borders painted in it stay on. The district and taluka lines and names can still be switched.</p>
       <div class="row">
         <button id="fast" aria-pressed="false">Fast mode</button>
         <button id="snd" aria-pressed="true">Sound on</button>
@@ -145,15 +150,18 @@
         </div>
       </div>
     </details>
-    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Street map: OpenFreeMap, © OpenStreetMap contributors. Satellite © Esri, Maxar, Earthstar Geographics. Levels 5 to 8 (◆) use the switch style camera with its sound; levels 9 and 10 glide in smoothly.</p>
+    <p class="foot">Grid and labels follow the DIGIPIN technical document (Department of Posts). Street map: OpenFreeMap, © OpenStreetMap contributors. District borders: © OpenStreetMap contributors; taluka borders and names: Local Government Directory / Survey of India. Satellite © Esri, Maxar, Earthstar Geographics. Levels 5 to 8 (◆) use the switch style camera with its sound; levels 9 and 10 glide in smoothly.</p>
   </aside>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
 <script src="js/core/digipin.js"></script>
 <script src="js/map/map.js"></script>
+<script src="js/vendor/pmtiles.js"></script>
+<script src="js/map/layers.js"></script>
 <script src="js/map/globe.js"></script>
 <script src="js/map/view.js"></script>
 <script src="js/draw/overlay.js"></script>
+<script src="js/draw/lines.js"></script>
 <script src="js/sound/sound.js"></script>
 <script src="js/anim/timing.js"></script>
 <script src="js/sound/switch-data.js"></script>

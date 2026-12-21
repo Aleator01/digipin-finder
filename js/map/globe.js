@@ -1,79 +1,74 @@
-/* Globe view: the DIGIPIN grid drawn on the round Earth, level by level */
-/* ---------- globe view: the DIGIPIN grid drawn on the round Earth ----------
-   DIGIPIN cuts its box in equal steps of latitude and longitude. On a globe, lines of longitude meet towards the pole,
-   so every square is narrower at its top than at its bottom, and the top row is narrower than the bottom row. */
+/* Globe view: the round Earth, where each point of it lands on screen, the smaller squares while browsing, and box sizes.
+   The overlay canvas (js/draw/overlay.js) draws the grid, labels and pin in this view too, so finding a DIGIPIN works the same way as on the flat map. */
 var globe=false;
-const RE=6371.0088,KM_DEG=Math.PI*RE/180;
-const kmFmt=k=>k>=100?Math.round(k).toLocaleString('en-IN')+' km':k>=1?k.toFixed(1)+' km':Math.round(k*1000)+' m';
-const parKm=(lat,dLon)=>KM_DEG*dLon*Math.cos(lat*Math.PI/180),merKm=dLat=>KM_DEG*dLat;
-function gLines(b,n,step){const f=[],dLa=(b.maxLat-b.minLat)/n,dLo=(b.maxLon-b.minLon)/n;
-  for(let i=0;i<=n;i++){const lon=b.minLon+i*dLo,la=[];for(let y=b.minLat;y<b.maxLat-1e-9;y+=step)la.push([lon,y]);la.push([lon,b.maxLat]);f.push(la);
-    const lat=b.minLat+i*dLa,lo=[];for(let x=b.minLon;x<b.maxLon-1e-9;x+=step)lo.push([x,lat]);lo.push([b.maxLon,lat]);f.push(lo)}
-  return{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:f}}}
-const gRing=(c,step)=>gLines(c,1,step);
-function gData(){
-  const lab=[],edge=[];
-  for(let r=0;r<4;r++)for(let c=0;c<4;c++){const d=9;lab.push({type:'Feature',properties:{t:G[r][c]},geometry:{type:'Point',coordinates:[B.minLon+(c+.5)*d,B.maxLat-(r+.5)*d]}})}
-  const mid=(B.minLon+B.maxLon)/2,w=B.maxLon-B.minLon,h=B.maxLat-B.minLat;
-  edge.push({type:'Feature',properties:{t:'Top edge '+kmFmt(parKm(B.maxLat,w))},geometry:{type:'Point',coordinates:[mid,B.maxLat+1.2]}});
-  edge.push({type:'Feature',properties:{t:'Bottom edge '+kmFmt(parKm(B.minLat,w))},geometry:{type:'Point',coordinates:[mid,B.minLat-1.2]}});
-  edge.push({type:'Feature',properties:{t:'Side '+kmFmt(merKm(h))},geometry:{type:'Point',coordinates:[B.minLon-1.5,(B.minLat+B.maxLat)/2]}});
-  const sel=[];if(path)for(let l=0;l<path.length;l++)sel.push(gRing(path[l].cell,Math.min(.5,(path[l].cell.maxLon-path[l].cell.minLon)/8)));
-  return{l1:gLines(B,4,.5),l2:gLines(B,16,.5),lab:{type:'FeatureCollection',features:lab},edge:{type:'FeatureCollection',features:edge},
-    sel:{type:'FeatureCollection',features:sel},pin:{type:'FeatureCollection',features:pin?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[pin[1],pin[0]]}}]:[]}}}
-const G_FONT=['Noto Sans Bold'],G_GLYPHS='https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
-function gAdd(){
-  if(!globe||map.getSource('g_l1'))return;
-  try{map.setProjection({type:'globe'})}catch(e){}
-  const d=gData(),dark=layer==='sat'||document.documentElement.dataset.theme==='dark';
-  if(!map.getStyle().glyphs){try{map.setGlyphs(G_GLYPHS)}catch(e){}}
-  for(const k of['l1','l2','lab','edge','sel','pin'])map.addSource('g_'+k,{type:'geojson',data:d[k]});
-  map.addSource('g_dyn',{type:'geojson',data:gDyn()});map.addSource('g_dlab',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  map.addLayer({id:'g_dyn',type:'line',source:'g_dyn',paint:{'line-color':RED,'line-width':['case',['get','major'],1.6,.8],'line-opacity':['case',['get','major'],.9,.55]}});
-  map.addLayer({id:'g_l2',type:'line',source:'g_l2',minzoom:2.6,paint:{'line-color':RED,'line-width':.9,'line-opacity':.6}});
-  map.addLayer({id:'g_l1',type:'line',source:'g_l1',paint:{'line-color':RED,'line-width':2.2}});
-  map.addLayer({id:'g_sel',type:'line',source:'g_sel',paint:{'line-color':'#ffb800','line-width':2.5}});
-  map.addLayer({id:'g_pin',type:'circle',source:'g_pin',paint:{'circle-radius':6,'circle-color':RED,'circle-stroke-color':'#fff','circle-stroke-width':2}});
-  map.addLayer({id:'g_lab',type:'symbol',source:'g_lab',layout:{'text-field':['get','t'],'text-font':G_FONT,'text-size':['interpolate',['linear'],['zoom'],1,14,4,30],'text-allow-overlap':true},
-    paint:{'text-color':RED,'text-halo-color':'rgba(255,255,255,.85)','text-halo-width':2}});
-  map.addLayer({id:'g_dlab',type:'symbol',source:'g_dlab',layout:{'text-field':['get','t'],'text-font':G_FONT,'text-size':20},paint:{'text-color':RED,'text-opacity':.8,'text-halo-color':'rgba(255,255,255,.85)','text-halo-width':2}});
-  gDynSet();
-  map.addLayer({id:'g_edge',type:'symbol',source:'g_edge',layout:{'text-field':['get','t'],'text-font':G_FONT,'text-size':13,'text-allow-overlap':true},
-    paint:{'text-color':dark?'#fff':'#222','text-halo-color':dark?'rgba(0,0,0,.8)':'rgba(255,255,255,.9)','text-halo-width':2}});
-}
-function gRemove(){for(const id of['g_edge','g_dlab','g_dyn','g_lab','g_pin','g_sel','g_l1','g_l2'])if(map.getLayer(id))map.removeLayer(id);
-  for(const k of['l1','l2','lab','edge','sel','pin','dyn','dlab'])if(map.getSource('g_'+k))map.removeSource('g_'+k);
-  try{map.setProjection({type:'mercator'})}catch(e){}}
-function gInfo(){const w=B.maxLon-B.minLon,h=B.maxLat-B.minLat,top=parKm(B.maxLat,w),bot=parKm(B.minLat,w),side=merKm(h),row=parKm(B.maxLat,9),row4=parKm(B.minLat,9);
-  $('globeInfo').innerHTML=`<b>The DIGIPIN box on the round Earth.</b> It is cut in equal steps of latitude and longitude, and lines of longitude get closer together going north. So the box's top edge is about <b>${kmFmt(top)}</b> and its bottom edge about <b>${kmFmt(bot)}</b>, while each side is about ${kmFmt(side)}. A top-row square (like F) is about ${kmFmt(row)} wide at its top, a bottom-row square (like L) about ${kmFmt(row4)} at its bottom. Distances are on a sphere, so treat them as approximate.<br><span id="gLvl" style="display:block;margin-top:6px;color:var(--mute)"></span>`;gDynSet()}
-function setGlobe(on){if(on===globe)return;
-  if(on&&running)stopRun&&stopRun();
-  globe=on;$('globe').setAttribute('aria-pressed',on);fig.classList.toggle('globe-on',on);$('globeInfo').hidden=!on;
-  if(on){gInfo();const go=()=>{gAdd();map.easeTo({center:[(B.minLon+B.maxLon)/2,innerWidth<=820?32:(B.minLat+B.maxLat)/2-4],zoom:innerWidth<=820?1.5:2,duration:1200})};/* isStyleLoaded() is false while tiles are still coming in, so try at once and retry when the map settles */
-    try{go()}catch(e){map.once('idle',()=>{try{go()}catch(x){}})}}
-  else{gRemove();map.fitBounds([[B.minLon,B.minLat],[B.maxLon,B.maxLat]],{padding:20,duration:900})}}
-function gRefresh(){if(!globe||!map.getSource('g_sel'))return;const d=gData();map.getSource('g_sel').setData(d.sel);map.getSource('g_pin').setData(d.pin)}
-/* deeper levels: only the part on screen is drawn. The level is the first one with at most ~20 squares across the view;
-   its parent's lines are drawn stronger, and each square gets its character when they are big enough to read */
-var gLvl=3;
+/* ---------- where a point lands on screen ----------
+   Up to zoom 11 MapLibre shows a ball seen from straight above the map centre. The same sum is done here because the overlay needs
+   thousands of points a frame, and needs to know which are on the far side. Past zoom 11 MapLibre flattens the ball; map.project covers that. */
+const RAD=Math.PI/180;
+var ball=null;
+function ballSync(){ball=null;if(!globe)return;const z=map.getZoom();if(z>=11)return;
+  const c=map.getCenter(),f=map.transform.cameraToCenterDistance,R=512*2**z/(2*Math.PI)/Math.cos(c.lat*RAD),D=R+f,edge=R/D;
+  ball={R,f,D,edge,lon:c.lng*RAD,sin:Math.sin(c.lat*RAD),cos:Math.cos(c.lat*RAD),rim:R*Math.sqrt(1-edge*edge)*f/(D-R*edge)}}
+/* [x, y, seen]: points behind the horizon are moved to the rim of the ball and marked as not seen */
+function onBall(lon,lat){const b=ball,p=lat*RAD,d=lon*RAD-b.lon,cp=Math.cos(p),sp=Math.sin(p),cd=Math.cos(d);
+  const x=cp*Math.sin(d),y=b.cos*sp-b.sin*cp*cd,z=b.sin*sp+b.cos*cp*cd;
+  if(z>=b.edge){const k=b.R*b.f/(b.D-b.R*z);return[W/2+x*k,H/2-y*k,true]}
+  const n=Math.hypot(x,y)||1;return[W/2+x/n*b.rim,H/2-y/n*b.rim,false]}
+/* did the pointer hit the Earth, or the space around it? */
+function onEarth(e){if(!globe)return true;const p=map.project(e.lngLat);return Math.hypot(p.x-e.point.x,p.y-e.point.y)<3}
+
+/* ---------- real sizes, on the WGS84 shape of the Earth (the one GPS and DIGIPIN use) ---------- */
+const WA=6378.137,WE2=.00669437999014;
+const kmFmt=k=>Math.round(k).toLocaleString('en-IN')+' km';
+const parKm=(lat,dLon)=>WA*Math.cos(lat*RAD)/Math.sqrt(1-WE2*Math.sin(lat*RAD)**2)*dLon*RAD;
+function merKm(a,b){const n=60,h=(b-a)/n;let s=0;for(let i=0;i<n;i++)s+=WA*(1-WE2)/(1-WE2*Math.sin((a+(i+.5)*h)*RAD)**2)**1.5;return s*h*RAD}
+const ROWS=G.map((r,i)=>{const top=B.maxLat-i*9,bot=top-9;return{name:r.join(' '),first:r[0],top,bot,h:merKm(bot,top),wt:parKm(top,9),wb:parKm(bot,9)}});
+function gInfo(){const mer=l=>Math.log(Math.tan(Math.PI/4+l*RAD/2)),flat=r=>mer(r.top)-mer(r.bot),F=ROWS[0],L=ROWS[3],one=k=>k.toFixed(1);
+  $('globeInfo').innerHTML=`<summary>Box sizes on the round Earth</summary>
+    <table><tr><th>Row</th><th>Height</th><th>Top edge</th><th>Bottom edge</th></tr>${ROWS.map(r=>`<tr><td>${r.name}</td><td>${one(r.h)} km</td><td>${kmFmt(r.wt)}</td><td>${kmFmt(r.wb)}</td></tr>`).join('')}</table>
+    <p><b>Height:</b> every box is 9° of latitude tall. The Earth is slightly flattened at the poles, so that stretches from about ${one(L.h)} km in the row of L to ${one(F.h)} km in the row of F. The flat map exaggerates this and draws the row of F ${(flat(F)/flat(L)).toFixed(2)} times as tall as the row of L.</p>
+    <p><b>Width:</b> lines of longitude close in towards the pole, so boxes get narrower going north. The whole grid is ${kmFmt(parKm(B.maxLat,36))} wide at the top and ${kmFmt(parKm(B.minLat,36))} at the bottom.</p>
+    <p id="gLvl"></p>`}
+
+/* ---------- switching ---------- */
+const gHome=()=>({lng:(B.minLon+B.maxLon)/2,lat:(B.minLat+B.maxLat)/2,z:Math.log2(Math.min(W,H*.95)/(innerWidth<=820?1.05:1.45)/330)+1.55});
+function gProj(){try{map.setProjection({type:globe?'globe':'mercator'})}catch(e){}}
+function setGlobe(on){if(on===globe)return;if(running)stopRun();
+  globe=on;$('globe').setAttribute('aria-pressed',on);fig.classList.toggle('globe-on',on);$('globeInfo').hidden=!on;gridB=path?gridB:B;
+  gProj();gNear();
+  if(on){$('globeInfo').open=innerWidth>820;gInfo();const h=gHome();map.easeTo({center:[h.lng,h.lat],zoom:h.z,duration:1200})}
+  else map.fitBounds([[B.minLon,B.minLat],[B.maxLon,B.maxLat]],{padding:20,duration:900})}
+/* the scale bar only makes sense once the view is close to flat */
+function gNear(){fig.classList.toggle('globe-near',globe&&map.getZoom()>=5);
+  const n=$('gLvl');if(n&&globe){const L=gLevel(gView());n.textContent=L>=3?`Showing level ${L} squares (about ${SIZE[L-1]} each). Zoom in for the next level, down to level 10.`:'Zoom in to see the smaller squares, level by level down to level 10.'}}
+
+/* ---------- smaller squares while browsing the globe: only the part on screen ----------
+   The level is the deepest one with at most about 20 squares across the view; its parent's lines are drawn stronger, and each
+   square gets its character once it is big enough to read. */
 function gView(){let b;try{b=map.getBounds()}catch(e){return null}
   const v={minLon:Math.max(B.minLon,b.getWest()),maxLon:Math.min(B.maxLon,b.getEast()),minLat:Math.max(B.minLat,b.getSouth()),maxLat:Math.min(B.maxLat,b.getNorth())};
   return v.maxLon>v.minLon&&v.maxLat>v.minLat?v:null}
-function gDyn(){const v=gView(),F={type:'FeatureCollection',features:[]};if(!v||map.getZoom()<4.2){gLvl=2;return F}
-  const span=Math.max(v.maxLon-v.minLon,v.maxLat-v.minLat);let L=3;while(L<10&&span/(36/4**(L+1))<=20)L++;gLvl=L;
-  const cs=36/4**L,cp=cs*4,lines=(c,major)=>{const i0=Math.floor((v.minLon-B.minLon)/c),i1=Math.ceil((v.maxLon-B.minLon)/c),j0=Math.floor((v.minLat-B.minLat)/c),j1=Math.ceil((v.maxLat-B.minLat)/c);
-    const lo0=B.minLon+i0*c,lo1=Math.min(B.maxLon,B.minLon+i1*c),la0=B.minLat+j0*c,la1=Math.min(B.maxLat,B.minLat+j1*c),n=Math.max(2,Math.ceil((la1-la0)/.25)),m=Math.max(2,Math.ceil((lo1-lo0)/.25));
-    for(let i=i0;i<=i1;i++){const x=B.minLon+i*c;if(x>B.maxLon+1e-9)break;const ln=[];for(let k=0;k<=n;k++)ln.push([x,la0+(la1-la0)*k/n]);F.features.push({type:'Feature',properties:{major},geometry:{type:'LineString',coordinates:ln}})}
-    for(let j=j0;j<=j1;j++){const y=B.minLat+j*c;if(y>B.maxLat+1e-9)break;const ln=[];for(let k=0;k<=m;k++)ln.push([lo0+(lo1-lo0)*k/m,y]);F.features.push({type:'Feature',properties:{major},geometry:{type:'LineString',coordinates:ln}})}
-    return{i0,i1,j0,j1}};
-  lines(cp,true);const r=lines(cs,false);gDyn.cells={L,cs,...r};return F}
-function gDynLab(){const F={type:'FeatureCollection',features:[]},c=gDyn.cells;if(!c||gLvl<3)return F;
-  if((c.i1-c.i0)*(c.j1-c.j0)>500)return F;
-  for(let i=c.i0;i<c.i1;i++)for(let j=c.j0;j<c.j1;j++){const lon=B.minLon+(i+.5)*c.cs,lat=B.minLat+(j+.5)*c.cs;if(lon>B.maxLon||lat>B.maxLat)continue;
-    F.features.push({type:'Feature',properties:{t:G[3-(((j%4)+4)%4)][((i%4)+4)%4]},geometry:{type:'Point',coordinates:[lon,lat]}})}
-  return F}
-function gDynSet(){if(!globe||!map.getSource('g_dyn'))return;map.getSource('g_dyn').setData(gDyn());map.getSource('g_dlab').setData(gDynLab());
-  const n=$('gLvl');if(n)n.textContent=gLvl>=3?`Showing level ${gLvl} squares (about ${SIZE[gLvl-1]} each). Zoom in for the next level, down to level 10.`:'Zoom in to see the smaller squares, level by level down to level 10.'}
-map.on('moveend',gDynSet);
+function gLevel(v){const z=map.getZoom();if(!v||z<2.6)return 1;if(z<4.2)return 2;
+  const span=Math.max(v.maxLon-v.minLon,v.maxLat-v.minLat);let L=3;while(L<10&&span/(36/4**(L+1))<=20)L++;return L}
+function gSquares(g){
+  let v=gView();const L=gLevel(v);if(L<2)return;if(L===2)v=B;
+  const cs=36/4**L,rng=c=>({i0:Math.floor((v.minLon-B.minLon)/c+1e-9),i1:Math.min(Math.ceil((v.maxLon-B.minLon)/c-1e-9),Math.round(36/c)),j0:Math.floor((v.minLat-B.minLat)/c+1e-9),j1:Math.min(Math.ceil((v.maxLat-B.minLat)/c-1e-9),Math.round(36/c))});
+  const lines=(c,w,op)=>{const {i0,i1,j0,j1}=rng(c),x0=B.minLon+i0*c,x1=B.minLon+i1*c,y0=B.minLat+j0*c,y1=B.minLat+j1*c;
+    g.beginPath();for(let i=i0;i<=i1;i++)lineTo(g,B.minLon+i*c,y0,B.minLon+i*c,y1);for(let j=j0;j<=j1;j++)lineTo(g,x0,B.minLat+j*c,x1,B.minLat+j*c);
+    g.strokeStyle=`rgba(200,16,46,${op})`;g.lineWidth=w;g.stroke()};
+  if(L>2)lines(cs*4,1.6,.9);lines(cs,.9,.55);
+  if(L<3||path)return;
+  const r=rng(cs),mid=[(v.minLon+v.maxLon)/2,(v.minLat+v.maxLat)/2],a=P(mid[0],mid[1]),px=Math.abs(P(mid[0]+cs,mid[1])[0]-a[0]);
+  if(px<26||(r.i1-r.i0)*(r.j1-r.j0)>500)return;
+  const fs=Math.min(40,Math.max(13,px*.32));
+  for(let i=r.i0;i<r.i1;i++)for(let j=r.j0;j<r.j1;j++){const [x,y,seen]=P(B.minLon+(i+.5)*cs,B.minLat+(j+.5)*cs);
+    if(seen!==false&&x>-20&&y>-20&&x<W+20&&y<H+20)squareChar(g,G[3-j%4][i%4],x,y,fs,.75)}}
+/* sizes written beside the big boxes */
+function gSizes(g){if(map.getZoom()>=4.2||path||running)return;
+  const t=(s,x,y,al)=>haloText(g,s,x,y,{al,font:'600 13px Inter,sans-serif',ink:dark()||layer==='sat'?'#fff':'#222',halo:dark()||layer==='sat'?'rgba(0,0,0,.75)':'rgba(255,255,255,.9)'});
+  for(const r of ROWS){const [x,y,seen]=P(B.maxLon,(r.top+r.bot)/2);if(seen!==false)t(`↕ ${r.h.toFixed(1)} km`,x+9,y,'left')}
+  const mid=(B.minLon+B.maxLon)/2,a=P(mid,B.maxLat),b=P(mid,B.minLat);
+  if(a[2]!==false)t(`↔ ${kmFmt(parKm(B.maxLat,36))}`,a[0],a[1]-14,'center');if(b[2]!==false)t(`↔ ${kmFmt(parKm(B.minLat,36))}`,b[0],b[1]+15,'center')}
+map.on('moveend',gNear);map.on('zoom',()=>{if(globe)fig.classList.toggle('globe-near',map.getZoom()>=5)});
 $('globe').addEventListener('click',()=>setGlobe(!globe));
-map.on('style.load',()=>{if(globe)gAdd()});
+map.on('style.load',()=>{if(globe)gProj()});
