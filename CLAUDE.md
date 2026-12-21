@@ -40,8 +40,8 @@ The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves
 | `js/vendor/pmtiles.js` | pmtiles 4.5.0 (BSD-3-Clause), unchanged |
 | `js/services/search.js` | Place search (Photon / Nominatim), shared 1 request/s limiter, run limit |
 | `js/services/places.js` | Place name for a spot (Nominatim, Photon, India Post PIN) |
-| `js/game/places.js` | Lost Square: the mystery places (name, position, picture zoom, clue) |
-| `js/game/game.js` | Lost Square: modes, scoring, picture, panel. `gameOn` sends map clicks and the overlay to it |
+| `js/game/places.js` | Lost Square: the mystery places (name, position, clue) |
+| `js/game/game.js` | Lost Square: modes, lives, scoring, ground picture, panel, analysis. `gameOn` sends map clicks and the overlay to it |
 | `js/main.js` | Starts the overlay frame loop, last, once every file has loaded |
 
 ## Rules for editing
