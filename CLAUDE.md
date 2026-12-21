@@ -1,6 +1,6 @@
 # DIGIPIN finder: where the code lives
 
-The live site is `index.html` + `css/style.css` + the files in `js/`. GitHub Pages serves the repo root as it is: no build step.
+The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves the repo root as it is: no build step.
 
 `index.html` holds only the page markup (sidebar, map, buttons), a tiny theme script in `<head>` (runs before paint so there is no flash), and the `<script>` tags.
 
@@ -9,6 +9,7 @@ The live site is `index.html` + `css/style.css` + the files in `js/`. GitHub Pag
 | File | What it holds |
 |---|---|
 | `css/style.css` | All styles (layout, themes, phone layout, drum, runbar) |
+| `css/game.css` | Styles of the Lost Square game |
 | `js/core/digipin.js` | DIGIPIN grid: bounding box, 4×4 symbols, spiral order, `encode`, display formats (`disp`, `raw`, `fmt`, `DSYM`) |
 | `js/map/map.js` | MapLibre map, providers (OpenFreeMap / VersaTiles / OSM), satellite style, automatic fallback |
 | `js/map/layers.js` | Names, district/taluka names, roads and borders on every base map: the switches, `assets/admin-india.pmtiles`, India-view country borders |
@@ -39,6 +40,8 @@ The live site is `index.html` + `css/style.css` + the files in `js/`. GitHub Pag
 | `js/vendor/pmtiles.js` | pmtiles 4.5.0 (BSD-3-Clause), unchanged |
 | `js/services/search.js` | Place search (Photon / Nominatim), shared 1 request/s limiter, run limit |
 | `js/services/places.js` | Place name for a spot (Nominatim, Photon, India Post PIN) |
+| `js/game/places.js` | Lost Square: the mystery places (name, position, picture zoom, clue) |
+| `js/game/game.js` | Lost Square: modes, scoring, picture, panel. `gameOn` sends map clicks and the overlay to it |
 | `js/main.js` | Starts the overlay frame loop, last, once every file has loaded |
 
 ## Rules for editing
@@ -47,6 +50,7 @@ The live site is `index.html` + `css/style.css` + the files in `js/`. GitHub Pag
 - Don't call a function from a later file at the top level of a file. Put start-up work that needs everything in `js/main.js`.
 - Never put a personal name in code, comments, docs or commit messages. The levels 5 to 8 animation is called the "switch style" animation.
 - The overlay draws the grid in both views. Use `boxPath` / `boxRect` / `lineTo` rather than `P` of two corners, or it will be wrong on the globe.
+- The localStorage key `digipin-game` holds the game's best scores, today's daily game and the places already seen.
 - The keys `digipin-show-*`, `digipin-latlon`, `digipin-tropics` in localStorage hold the map layer switches.
 - `assets/admin-india.pmtiles` is built by `tools/build_admin.sh`. Test through a web server that supports range requests (GitHub Pages does; `python -m http.server` does not, and then only the base map's own borders show).
 - New file: add its `<script>` tag in the right place and a line in the table above.

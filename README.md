@@ -15,13 +15,14 @@ Click anywhere in India and watch it find the 10-character [DIGIPIN](https://www
 
 ## Code layout
 
-The real-map page is split into small files: `css/style.css` for styles and `js/` for the code, grouped by feature (grid, map, globe, animation, sound, panel, share, search). [CLAUDE.md](CLAUDE.md) maps which file holds what.
+The real-map page is split into small files: `css/` for styles and `js/` for the code, grouped by feature (grid, map, globe, animation, sound, panel, share, search, game). [CLAUDE.md](CLAUDE.md) maps which file holds what.
 
 ## Features
 
 - Click the map, type a latitude/longitude, enter a full or partial DIGIPIN, or use your current location (real-map version).
 - Globe view: the grid on the round Earth, with real box sizes. Finding a DIGIPIN works there too.
 - Settings for every map (street, satellite, flat, globe): place names, district and taluka names, roads, borders, latitude and longitude lines, equator and tropics.
+- Lost Square, a game: find the place in a satellite picture, one DIGIPIN square at a time. Modes: Daily, Classic, Rush and One miss, with an option to hide the names on the map.
 - Zoom buttons, Streets / Satellite switch, Fast mode, sound toggle, replay.
 - Share with privacy: exact spot (≈3.8 m box), hide the last character (≈15 m box) or hide the last two (≈60 m box). Share, Copy code or Copy message.
 - `#39J49LL8T4` at the end of the page address opens straight to that code (when hosted).

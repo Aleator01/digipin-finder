@@ -1,0 +1,72 @@
+/* Lost Square (js/game/game.js): the game panel takes the sidebar's place on wide screens and the lower part of the screen on phones */
+.game{display:none}
+.playbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}
+.playbtn small{font-weight:400;color:var(--mute);font-size:13px}
+.gamebtn{display:none}
+.gaming .app{grid-template-columns:minmax(0,1fr) min(460px,42vw)}
+.gaming :is(.side,.burger,.hint,.drumwin,.runbar,.globebtn,.globeinfo,.locbtn,.gamebtn,.ctxmenu,.scrim),.gaming .fig>:is(.code,.place){display:none!important}
+.gaming .game{display:flex;flex-direction:column;gap:12px;padding:18px 20px;overflow-y:auto;background:var(--bg);border-left:1px solid var(--line)}
+.game h2{font:700 30px/1.1 'Chakra Petch',sans-serif;margin:0}
+.game h2 b{color:var(--red)}
+.game p{margin:0}
+.g-top,.g-bar{display:flex;align-items:center;gap:14px}
+.g-top h2{flex:1}
+.g-x{min-height:0;width:40px;height:40px;padding:0;flex:none}
+.g-lead{font-size:15px}
+.g-note{font-size:13px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}
+.g-modes{display:grid;gap:8px}
+.g-modes button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;padding:12px 14px;line-height:1.35}
+.g-modes button:hover{border-color:var(--red)}
+.g-modes b{font:700 18px 'Chakra Petch',sans-serif}
+.g-modes em{font-style:normal;font-size:13px;color:var(--red);align-self:center}
+.g-modes span{grid-column:1/-1;font-size:14px;color:var(--mute);font-weight:400}
+.g-bar{font-size:14px}
+.g-bar #gMiss{color:var(--red);letter-spacing:2px;font-weight:700}
+.g-bar #gScore{margin-left:auto;font:700 18px 'Chakra Petch',monospace}
+.g-layer{display:none}
+.g-code{display:flex;align-items:center;gap:5px}
+.g-code span{width:32px;height:38px;display:grid;place-items:center;border-radius:6px;font:700 21px 'Chakra Petch',monospace;background:#1f1f1f;color:#777}
+.g-code span.on{background:#c8102e;color:#fff}
+.g-code span.now{box-shadow:inset 0 0 0 2px var(--gold);color:var(--gold)}
+.g-code em{font-style:normal;font-size:13px;color:var(--mute);margin-left:auto;text-align:right}
+.g-shot{position:relative;flex:1 1 0;min-height:240px;border-radius:12px;overflow:hidden;background:#26302d}
+.g-tiles{position:absolute;inset:0}
+.g-tiles img{position:absolute;max-width:none;user-select:none;-webkit-user-select:none;pointer-events:none}
+.g-aim{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border:2px solid #ffb800;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6);pointer-events:none}
+.g-wide,.g-src{position:absolute;bottom:0;padding:2px 7px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);pointer-events:none}
+.g-wide{left:0;font-weight:600;border-radius:0 6px 0 0}
+.g-src{right:0;font-size:10px;border-radius:6px 0 0 0}
+.g-lost{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;background:#26302d}
+.g-lost[hidden]{display:none}
+.g-msg{font-size:15px;line-height:1.4;min-height:42px}
+.g-msg span{display:block}
+.g-msg .g-clue{color:var(--red);font-weight:500}
+.g-msg .g-pin{font:700 15px 'Chakra Petch',monospace}
+.g-btns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;min-height:50px}
+.g-btns button{padding:4px 6px;font-size:14px;line-height:1.2;min-height:50px}
+.g-btns small{display:block;font-size:11px;opacity:.7;font-weight:400}
+.g-total{font-size:17px}
+.g-total b{font:700 52px/1 'Chakra Petch',monospace;color:var(--red);margin-right:6px}
+.g-rows li{grid-template-columns:1fr auto 3.4em;font-size:15px;color:var(--ink)}
+.g-rows i{font-style:normal;color:var(--gold);letter-spacing:1px}
+.g-rows li b{font-size:16px;text-align:right}
+@media(max-width:820px){
+  .gaming .app{display:block}
+  .gaming .fig{height:52svh!important}
+  .gaming .game{position:fixed;left:0;right:0;bottom:0;height:48svh;gap:6px;padding:6px 10px 10px;border:0;border-top:1px solid var(--line);z-index:30}
+  .gmenu .fig{visibility:hidden}
+  .gmenu .game{height:100svh;gap:14px;padding:18px 16px 28px}
+  .gamebtn{display:grid;place-items:center;position:absolute;right:10px;bottom:180px;z-index:5;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:color-mix(in srgb,var(--card) 65%,transparent);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.18);color:var(--red)}
+  .gaming .lybtn{display:none}
+  .g-layer{display:block;min-height:34px;padding:0 10px;font-size:13px}
+  .g-bar{gap:9px}
+  .gaming .scalebar{bottom:28px}
+  .g-shot{min-height:80px}
+  .gaming .maplibregl-ctrl-attrib{pointer-events:none} /* it lies over the bottom squares; a tap there must reach them */
+  .g-code span{width:25px;height:28px;font-size:17px}
+  .g-bar .g-x{width:34px;height:34px}
+  .g-msg{font-size:13px;min-height:19px;line-height:1.35}
+  .g-msg .g-pin{display:inline;font-size:13px;margin-left:4px}
+  .gaming:not(.gmenu) .g-btns,.gaming:not(.gmenu) .g-btns button{min-height:42px}
+  .g-btns button{font-size:13px;padding:2px 4px}
+}
