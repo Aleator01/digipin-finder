@@ -9,8 +9,12 @@ Click anywhere in India and watch it find the 10-character [DIGIPIN](https://www
 
 | Folder | Map | How to open |
 |---|---|---|
-| `index.html` | Real map: Map view from OpenFreeMap or VersaTiles (chosen in the sidebar; VersaTiles is also the automatic backup) and Esri satellite (with OpenFreeMap only), via MapLibre GL | Open the file in Chrome or Edge, or host the folder (for example on GitHub Pages) |
+| `index.html` (+ `css/`, `js/`) | Real map: Map view from OpenFreeMap or VersaTiles (chosen in the sidebar; VersaTiles is also the automatic backup) and Esri satellite (with OpenFreeMap only), via MapLibre GL | Open `index.html` in Chrome or Edge (keep the `css`, `js` and `assets` folders beside it), or host the folder (for example on GitHub Pages) |
 | `offline/` | Built-in outline map (Natural Earth) with no outside tiles | Open `offline/index.html` through any web server (it loads `geo.json` beside it) |
+
+## Code layout
+
+The real-map page is split into small files: `css/style.css` for styles and `js/` for the code, grouped by feature (grid, map, globe, animation, sound, panel, share, search). [CLAUDE.md](CLAUDE.md) maps which file holds what.
 
 ## Features
 
