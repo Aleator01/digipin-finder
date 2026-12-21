@@ -53,5 +53,6 @@ The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves
 - The localStorage key `digipin-game` holds the game's best scores, today's daily game and the places already seen.
 - The keys `digipin-show-*`, `digipin-latlon`, `digipin-tropics` in localStorage hold the map layer switches.
 - `assets/admin-india.pmtiles` is built by `tools/build_admin.sh`. Test through a web server that supports range requests (GitHub Pages does; `python -m http.server` does not, and then only the base map's own borders show).
+- Every css and js link in `index.html` ends in `?v=N`. Raise N on all of them with every change to those files (`sed -i 's/?v=3"/?v=4"/' index.html`). Without it a browser can pair a new page with an old saved file, and buttons stop working.
 - New file: add its `<script>` tag in the right place and a line in the table above.
 - `offline/index.html` (the artifact version) stays one self-contained file on purpose.

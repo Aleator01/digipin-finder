@@ -9,8 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" rel="stylesheet">
-<link href="css/style.css" rel="stylesheet">
-<link href="css/game.css" rel="stylesheet">
+<!-- ?v= on the css and js files: raise the number everywhere on this page with every change, so a browser never mixes old and new files -->
+<link href="css/style.css?v=3" rel="stylesheet">
+<link href="css/game.css?v=3" rel="stylesheet">
 </head>
 <body>
 <div class="app">
@@ -41,7 +42,7 @@
       <h1>DIGIPIN <b>finder</b></h1>
       <p class="lede">Click any spot in India. The 4×4 grid lights up cell by cell in the DIGIPIN spiral order (2, 3, 4 … T), stopping on your cell, level after level, then the camera switches for levels 5 to 8 and glides down to a 3.8 m square.</p>
     </div>
-    <button class="playbtn" id="gamePlay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg>Play Lost Square <small>find the mystery place</small></button>
+    <button class="playbtn" id="gamePlay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg><span>Play Lost Square</span></button>
     <div class="search" role="search">
       <form id="sf" autocomplete="off"><input id="sq" type="search" placeholder="Search a place in India, e.g. India Gate" aria-label="Search a place by name" aria-autocomplete="list" aria-controls="sres" maxlength="80"><button type="submit">Search</button></form>
       <ul id="sres" class="sres" role="listbox" hidden></ul>
@@ -158,38 +159,38 @@
   <section class="game" id="game" aria-label="Lost Square game"></section>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
-<script src="js/core/digipin.js"></script>
-<script src="js/map/map.js"></script>
-<script src="js/vendor/pmtiles.js"></script>
-<script src="js/map/layers.js"></script>
-<script src="js/map/globe.js"></script>
-<script src="js/map/view.js"></script>
-<script src="js/draw/overlay.js"></script>
-<script src="js/draw/lines.js"></script>
-<script src="js/sound/sound.js"></script>
-<script src="js/anim/timing.js"></script>
-<script src="js/sound/switch-data.js"></script>
-<script src="js/anim/switch.js"></script>
-<script src="js/ui/panel.js"></script>
-<script src="js/anim/show.js"></script>
-<script src="js/vendor/qrcode.js"></script>
-<script src="js/share/qr.js"></script>
-<script src="js/share/share.js"></script>
-<script src="js/ui/mobile.js"></script>
-<script src="js/ui/inputs.js"></script>
-<script src="js/map/scale.js"></script>
-<script src="js/ui/settings.js"></script>
-<script src="js/map/input.js"></script>
-<script src="js/map/locate.js"></script>
-<script src="js/ui/context-menu.js"></script>
-<script src="js/anim/options.js"></script>
-<script src="js/ui/bookmarks.js"></script>
-<script src="js/services/search.js"></script>
-<script src="js/services/places.js"></script>
-<script src="js/ui/history.js"></script>
-<script src="js/ui/controls.js"></script>
-<script src="js/game/places.js"></script>
-<script src="js/game/game.js"></script>
-<script src="js/main.js"></script>
+<script src="js/core/digipin.js?v=3"></script>
+<script src="js/map/map.js?v=3"></script>
+<script src="js/vendor/pmtiles.js?v=3"></script>
+<script src="js/map/layers.js?v=3"></script>
+<script src="js/map/globe.js?v=3"></script>
+<script src="js/map/view.js?v=3"></script>
+<script src="js/draw/overlay.js?v=3"></script>
+<script src="js/draw/lines.js?v=3"></script>
+<script src="js/sound/sound.js?v=3"></script>
+<script src="js/anim/timing.js?v=3"></script>
+<script src="js/sound/switch-data.js?v=3"></script>
+<script src="js/anim/switch.js?v=3"></script>
+<script src="js/ui/panel.js?v=3"></script>
+<script src="js/anim/show.js?v=3"></script>
+<script src="js/vendor/qrcode.js?v=3"></script>
+<script src="js/share/qr.js?v=3"></script>
+<script src="js/share/share.js?v=3"></script>
+<script src="js/ui/mobile.js?v=3"></script>
+<script src="js/ui/inputs.js?v=3"></script>
+<script src="js/map/scale.js?v=3"></script>
+<script src="js/ui/settings.js?v=3"></script>
+<script src="js/map/input.js?v=3"></script>
+<script src="js/map/locate.js?v=3"></script>
+<script src="js/ui/context-menu.js?v=3"></script>
+<script src="js/anim/options.js?v=3"></script>
+<script src="js/ui/bookmarks.js?v=3"></script>
+<script src="js/services/search.js?v=3"></script>
+<script src="js/services/places.js?v=3"></script>
+<script src="js/ui/history.js?v=3"></script>
+<script src="js/ui/controls.js?v=3"></script>
+<script src="js/game/places.js?v=3"></script>
+<script src="js/game/game.js?v=3"></script>
+<script src="js/main.js?v=3"></script>
 </body>
 </html>
