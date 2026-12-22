@@ -60,9 +60,9 @@ function drawEarthLines(g){
 /* these lines only change when the camera or a setting does, so they are kept on their own canvas and copied in each frame */
 const backCv=document.createElement('canvas'),backG=backCv.getContext('2d');let backKey='';
 function drawBack(){
-  const c=map.getCenter(),key=[c.lng,c.lat,map.getZoom(),W,H,DPR,globe,showGrat,showTrop,layer,prov,dark(),running,!!path].join();
+  const c=map.getCenter(),key=[c.lng,c.lat,map.getZoom(),W,H,DPR,globe,showGrat,showTrop,layer,prov,dark()].join();
   if(key!==backKey){backKey=key;if(backCv.width!==ov.width||backCv.height!==ov.height){backCv.width=ov.width;backCv.height=ov.height}
-    backG.setTransform(DPR,0,0,DPR,0,0);backG.clearRect(0,0,W,H);drawEarthLines(backG);if(globe&&!running)gSquares(backG)}
+    backG.setTransform(DPR,0,0,DPR,0,0);backG.clearRect(0,0,W,H);drawEarthLines(backG)}
   if(backCv.width&&backCv.height)ctx.drawImage(backCv,0,0,W,H);
 }
 document.fonts&&document.fonts.ready.then(()=>backKey='');

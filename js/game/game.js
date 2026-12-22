@@ -10,15 +10,17 @@ const GAME_MODES={
   rush:{name:'Rush',about:'Same lives as Classic, but only five minutes on the clock.',local:4,global:3,levels:0,ms:300000},
   one:{name:'One life',about:'No second chances: the first wrong square ends the game.',local:1,global:1,levels:0,ms:0}
 };
-/* how hard: which helps there are, whether Satellite shows place names, what a replayed level is worth (a share of the usual points),
-   and what each wrong square in a replay takes away */
+/* how hard. wider / hint: true = there from the start, false = has to be bought with a quarter of what the level can earn.
+   names: place names on Satellite. replay: what a replayed level is worth, as a share of the usual points. fine: what each wrong
+   square in a replay takes away */
 const GAME_DIFFS={
-  easy:{name:'Easy',wider:true,hint:true,names:true,replay:.5,fine:0,about:'Wider view and hint. Place names on Satellite. A replayed level adds half points.'},
-  medium:{name:'Medium',wider:true,hint:false,names:true,replay:0,fine:0,about:'Wider view, no hint. Place names on Satellite. A replayed level adds no points.'},
-  hard:{name:'Hard',wider:false,hint:false,names:false,replay:0,fine:100,about:'No wider view, no hint, no place names. A replayed level adds no points, and every wrong square in it takes 100 away.'}
+  easy:{name:'Easy',wider:true,hint:true,names:true,replay:.5,fine:0,about:'Wider view and hint from the start. A replayed level earns half the points.'},
+  medium:{name:'Medium',wider:true,hint:false,names:true,replay:0,fine:0,about:'Wider view from the start. A hint costs a quarter of the points. A replayed level earns nothing.'},
+  hard:{name:'Hard',wider:false,hint:false,names:false,replay:0,fine:25,about:'Close-up only and no place names. A wider view and a hint cost a quarter of the points each. A replayed level earns nothing, and each wrong square in it takes 25 points, even below zero.'}
 };
+const HELP_COST=.25;
 const SQUARE_PTS=100,CLEAR_BONUS=500,DEPTH=10;
-/* how much ground the picture shows, in metres along its shorter side: at first just round the level 9 square, then the wider views */
+/* how much ground the picture shows, in metres along its shorter side: just round the level 9 square, then the wider views */
 const GROUND_M=[80,300,1200];
 var gameOn=false,GM=null;
 let gameWas=null; /* the finder's settings to put back when the game closes */
@@ -128,13 +130,15 @@ const DAILY_KEEP=['rows','score','lives','hits','misses','run','bestRun'];
 function gameLevel(replay=false){
   const p=replay?GM.p:GAME_PLACES[GM.list?GM.list[GM.rows.length]:nextPlace()],full=encode(p[2],p[3]);
   /* the spot is the middle of its level 10 square, so it never sits on a border between two squares */
-  Object.assign(GM,{p,path:full,at:ctr(full[DEPTH-1].cell),lv:0,tries:GM.local,missHere:0,helps:0,bad:[],wrong:[],pts:0,replay,worth:replay?GM.diff.replay:1,wide:0,clue:false,took:0,busy:false,phase:'look'});
+  Object.assign(GM,{p,path:full,at:ctr(full[DEPTH-1].cell),lv:0,tries:GM.local,missHere:0,helps:0,bad:[],wrong:[],off:[],pts:0,replay,worth:replay?GM.diff.replay:1,wide:GM.diff.wider?1:0,wideOn:GM.diff.wider,clue:GM.diff.hint,say:'',took:0,busy:false,phase:'look'});
   path=pin=null;locked=0;gridB=B;prevB=null;gridA=1;
   gameGround(true);gameBar();
   gameSay(`${replay?`Replay: ${replayDeal()}. No game life is at stake. `:''}This is the ground at the mystery spot. The yellow square is a level 9 DIGIPIN square, ${SIZE[8]} wide, and the dot is the exact spot.`);
   const h=homeCam();map.jumpTo({center:[h.lng,h.lat],zoom:h.z});
   const b=$('gBtns').querySelector('button');if(b)b.focus({preventScroll:true});
 }
+/* the share of the usual points this level can still earn */
+const levelShare=()=>GM.worth*(1-HELP_COST*GM.helps);
 /* one replay a level, straight after it. It never costs or wins back a game life, and stays out of the analysis of right and wrong guesses */
 const replayDeal=()=>GM.diff.fine?`no points, −${GM.diff.fine} for a wrong square`:GM.diff.replay?'half points':'no points';
 const canReplay=()=>!GM.rows[GM.rows.length-1].again&&!(GM.ms&&GM.left<=0);
@@ -166,7 +170,7 @@ function gamePick(r,c){
   if(GM.bad.some(x=>x[0]===r&&x[1]===c))return;
   hover=null;
   if(t.r===r&&t.c===c){
-    const got=Math.round(SQUARE_PTS*GM.worth/2**(GM.missHere+GM.helps));GM.pts+=got;GM.score+=got;
+    const got=Math.round(SQUARE_PTS*levelShare()/2**GM.missHere);GM.pts+=got;GM.score+=got;
     if(!GM.replay){GM.hits[l]++;GM.run++;GM.bestRun=Math.max(GM.bestRun,GM.run)}GM.lv++;GM.missHere=0;GM.bad=[];
     const all=GM.lv===DEPTH;gameBar();gameSay(all?'':`Yes, ${sym}.${got?` +${got}.`:''} One level deeper.`);
     gameRun(async id=>{
@@ -176,9 +180,9 @@ function gamePick(r,c){
     });
   }else{
     if(!GM.replay){GM.misses[l]++;GM.run=0}
-    /* the score never goes below 0 */
-    const fine=GM.replay?Math.min(GM.score,GM.diff.fine):0;GM.score-=fine;GM.pts-=fine;
-    GM.tries--;GM.missHere++;GM.bad.push([r,c]);GM.wrong.push({l,cell:subCell(gridB,r,c)});tone(150,.28,'sawtooth',.07,70);
+    /* this can take the score below 0 */
+    const fine=GM.replay?GM.diff.fine:0;GM.score-=fine;GM.pts-=fine;
+    GM.tries--;GM.missHere++;GM.bad.push([r,c]);{const cell=subCell(gridB,r,c);GM.wrong.push({l,cell});GM.off.push({l,sym,right:t.sym,...howFar(cell,t.cell)})}tone(150,.28,'sawtooth',.07,70);
     if(!GM.tries)return gameLevelEnd(false);
     gameBar();gameSay(`Not ${sym}.${fine?` −${fine} points.`:''} ${GM.tries===1?'One try':GM.tries+' tries'} left in this level.`);
   }
@@ -188,24 +192,34 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'&&gameEl.dataset.view==='menu')return gameClose();
   const q=POS[e.key.toUpperCase()];if(q&&GM&&GM.phase==='play'&&!GM.busy)gamePick(q[0],q[1])});
 
-/* ---------- helps: each one halves what is left to win in this level ---------- */
-function gameWide(){if(GM.phase!=='play'||!GM.diff.wider||GM.wide>=GROUND_M.length-1)return;GM.wide++;GM.helps++;gameShot();gameBar()}
-function gameClue(){if(GM.phase!=='play'||!GM.diff.hint||GM.clue)return;GM.clue=true;GM.helps++;gameSay('');gameBar()}
+/* ---------- helps: a bought one takes a quarter off what the level can earn from then on ---------- */
+const canHelp=()=>GM&&!GM.busy&&(GM.phase==='look'||GM.phase==='play');
+/* once there is a wider view, the picture steps through its sizes for nothing */
+function gameWide(){if(!canHelp())return;if(GM.wideOn)GM.wide=(GM.wide+1)%GROUND_M.length;else{GM.wideOn=true;GM.wide=1;if(GM.worth)GM.helps++}gameShot();gameBar()}
+function gameClue(){if(!canHelp()||GM.clue)return;GM.clue=true;if(GM.worth)GM.helps++;gameSay(GM.say);gameBar()}
+
+/* ---------- how far off a wrong square was: from its middle to the middle of the right one ---------- */
+function howFar(a,b){
+  const [la,lo]=ctr(a),[lb,lp]=ctr(b),dy=(la<lb?-1:1)*merKm(Math.min(la,lb),Math.max(la,lb)),dx=parKm((la+lb)/2,lo-lp);
+  return{km:Math.hypot(dx,dy),way:['east','north-east','north','north-west','west','south-west','south','south-east'][(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8]}}
+const farFmt=k=>k>=10?`${num(Math.round(k))} km`:k>=1?`${k.toFixed(1)} km`:k>=.01?`${Math.round(k*1000)} m`:`${(k*1000).toFixed(1)} m`;
+/* rows saved before this was kept have no list */
+function offList(o){return!o?'':!o.length?'<span class="g-off">No wrong guesses.</span>':`<ul class="g-off">${o.map(x=>`<li><b>Level ${x.l+1}:</b> ${x.sym} was ${farFmt(x.km)} ${x.way} of ${x.right}</li>`).join('')}</ul>`}
 
 /* ---------- the end of a level ---------- */
 function gameLevelEnd(ok,timeUp=false){
   const p=GM.p,full=GM.path,again=GM.replay;GM.phase='card';GM.busy=false;lockFx=null;
-  if(ok){const bonus=Math.round(CLEAR_BONUS*GM.worth/2**GM.helps);GM.pts+=bonus;GM.score+=bonus}
+  if(ok){const bonus=Math.round(CLEAR_BONUS*levelShare());GM.pts+=bonus;GM.score+=bonus}
   /* running out of time is not a failed level */
   else if(!timeUp&&!again)GM.lives--;
   if(again)GM.rows[GM.rows.length-1].again={ok,lv:GM.lv,pts:GM.pts};
-  else GM.rows.push({n:p[0],lv:GM.lv,ok,pts:GM.pts,helps:GM.helps,ms:Math.round(GM.took)});
+  else GM.rows.push({n:p[0],lv:GM.lv,ok,pts:GM.pts,helps:GM.helps,off:GM.off,ms:Math.round(GM.took)});
   if(GM.mode==='daily'){gameSave.daily={day:GM.day};for(const k of DAILY_KEEP)gameSave.daily[k]=GM[k];gameStore()}
   if(ok){tone(660,.12,'triangle',.08);setTimeout(()=>tone(990,.25,'triangle',.08),110)}
   /* now the answer can be drawn like any other result: its squares, characters and pin */
   path=full;locked=path.length;pin=GM.at;prevB=null;gridB=path[DEPTH-1].cell;gridA=0;
   gameBar();
-  $('gMsg').innerHTML=`<b>${timeUp?'Time is up.':again?`Replay ${ok?'cleared':'over'}, ${GM.pts?`${signed(GM.pts)} points`:'no points'}.`:ok?'Level cleared.':'Level failed, one game life lost.'}</b> It was <b>${esc(p[0])}</b>, ${esc(p[1])}. <span class="g-pin">${DSYM}${esc(disp(raw(full)))}</span>`;
+  $('gMsg').innerHTML=`<b>${timeUp?'Time is up.':again?`Replay ${ok?'cleared':'over'}, ${GM.pts?`${signed(GM.pts)} points`:'no points'}.`:ok?'Level cleared.':'Level failed, one game life lost.'}</b> It was <b>${esc(p[0])}</b>, ${esc(p[1])}. <span class="g-pin">${DSYM}${esc(disp(raw(full)))}</span>${offList(GM.off)}`;
   /* the last squares are picked inside the level 9 square; the view then backs out two levels, to the level 7 square */
   gameRun(async id=>{interact(false);try{await fly(fit(path[6].cell,.86),ok?1200:1600,id)}finally{if(id===RUN)gameHands()}});
 }
@@ -228,17 +242,17 @@ function gameEnd(){
   const tiles=[['Levels played',num(n)],['Levels cleared',num(won)],['Right guesses',hits+misses?Math.round(hits/(hits+misses)*100)+'%':'–'],['Squares found',num(hits)],['Longest run of right guesses',num(GM.bestRun)],['Average time a level',n?clock(sum(GM.rows.map(r=>r.ms))/n):'–']];
   const most=Math.max(...GM.misses),bad=GM.misses.indexOf(most),helped=GM.rows.filter(r=>r.helps).length;
   const word=l=>`level ${l+1} (${SIZE[l]} squares)`;
-  const say=most?`You lost the most tries at ${word(bad)}: ${plural(most,'wrong guess').replace('guesss','guesses')}.${bad<3?' Working out the part of the country is the hard bit, so '+(GM.diff.hint?'a wider view or a hint pays':GM.diff.wider?'a wider view pays':'a slow look at the ground picture pays')+' off early.':bad<6?' You find the region, then lose the town. Compare rivers, coasts and roads before you choose.':' You get close every time. Switch the map to Satellite for the last squares.'}`:hits?'Not one wrong guess.':'No squares were guessed this time.';
+  const say=most?`You lost the most tries at ${word(bad)}: ${plural(most,'wrong guess').replace('guesss','guesses')}.${bad<3?' Working out the part of the country is the hard bit, so '+(GM.diff.hint?'read the hint and zoom the picture out before you choose.':GM.diff.wider?'a hint can be worth its quarter of the points.':'a hint or a wider view can be worth its quarter of the points.'):bad<6?' You find the region, then lose the town. Compare rivers, coasts and roads before you choose.':' You get close every time. Switch the map to Satellite for the last squares.'}`:hits?'Not one wrong guess.':'No squares were guessed this time.';
   gameEl.innerHTML=`<div class="g-top"><h2>${GM.lives<=0?'Game over':GM.ms&&!GM.left?'Time is up':'All five played'}</h2><button class="g-x" data-do="close" aria-label="Close the game" title="Back to the finder">✕</button></div>
     <p class="g-total"><b>${num(GM.score)}</b> points in ${GM.mode==='daily'?`the daily game, ${dayName(GM.day)}`:`${GM.name}, ${GM.diff.name}`}</p>
     <p class="g-note">${GM.mode==='daily'?'Five new places arrive at midnight, India time.':top?'That is your best yet.':`Your best is ${num(old)}.`}</p>
     <div class="g-btns">${GM.mode==='daily'?'':'<button class="pri" data-do="again">Play again</button>'}<button data-do="share"${GM.mode==='daily'?' class="pri"':''}>Share result</button><button data-do="menu">Other modes</button></div>
     <p class="g-note" id="gShareNote" aria-live="polite"></p>
     <dl class="g-stats">${tiles.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-    <h3>Where you lost tries</h3><p class="g-say">${say}${helped?` You used help in ${helped} of ${plural(n,'level')}.`:''}</p>
+    <h3>Where you lost tries</h3><p class="g-say">${say}${helped?` You paid for help in ${helped} of ${plural(n,'level')}.`:''}</p>
     <ol class="g-chart" aria-label="Wrong guesses at each DIGIPIN level">${GM.misses.map((m,l)=>`<li title="Level ${l+1}, ${SIZE[l]} squares: ${m} wrong, ${GM.hits[l]} right"><span>Level ${l+1} <small>${SIZE[l]}</small></span><i><u style="width:${most?m/most*100:0}%"></u></i><b>${m}</b></li>`).join('')}</ol>
     <h3>Level by level</h3>
-    <ol class="g-rows">${GM.rows.map((r,i)=>`<li><span>${i+1}. ${esc(r.n)}<small>${r.ok?'Cleared':`${r.lv} of ${DEPTH} squares`} in ${clock(r.ms)}${r.helps?`, ${plural(r.helps,'help')}`:''}${r.again?`. Replay: ${r.again.ok?'cleared':`${r.again.lv} of ${DEPTH}`}, ${signed(r.again.pts)}`:''}</small></span><b>${num(r.pts+(r.again?r.again.pts:0))}</b></li>`).join('')}</ol>`;
+    <ol class="g-rows">${GM.rows.map((r,i)=>`<li><span>${i+1}. ${esc(r.n)}<small>${r.ok?'Cleared':`${r.lv} of ${DEPTH} squares`} in ${clock(r.ms)}${r.helps?`, ${plural(r.helps,'help')}`:''}${r.again?`. Replay: ${r.again.ok?'cleared':`${r.again.lv} of ${DEPTH}`}, ${signed(r.again.pts)}`:''}</small>${offList(r.off)}</span><b>${num(r.pts+(r.again?r.again.pts:0))}</b></li>`).join('')}</ol>`;
   gameEl.scrollTop=0;
 }
 async function gameShare(){
@@ -250,9 +264,9 @@ async function gameShare(){
 }
 
 /* ---------- the panel ---------- */
-function gameSay(t){$('gMsg').textContent=t;if(GM.clue){const c=document.createElement('span');c.className='g-clue';c.textContent='Hint: '+GM.p[4]+'.';$('gMsg').append(c)}}
+function gameSay(t){GM.say=t;$('gMsg').textContent=t;if(GM.clue){const c=document.createElement('span');c.className='g-clue';c.textContent='Hint: '+GM.p[4]+'.';$('gMsg').append(c)}}
 function gameBar(){
-  const m=GM,cost=m.worth?'<small>half points</small>':'<small>free</small>',play=m.phase==='play',look=m.phase==='look',marks=(on,off,n,all)=>on.repeat(n)+off.repeat(all-n);
+  const m=GM,cost=`<small>${m.worth?'costs ¼ of points':'free'}</small>`,play=m.phase==='play',look=m.phase==='look',marks=(on,off,n,all)=>on.repeat(n)+off.repeat(all-n);
   gameEl.dataset.phase=m.phase;
   $('gWhere').textContent=`Level ${m.rows.length+(m.phase==='card'||m.replay?0:1)}${m.levels?` of ${m.levels}`:''}${m.replay?', replay':''}`;
   $('gHearts').textContent=marks('♥','♡',m.lives,m.global);$('gHearts').setAttribute('aria-label',`${m.lives} of ${m.global} game lives left`);
@@ -260,9 +274,10 @@ function gameBar(){
   $('gTime').textContent=m.ms?clock(m.left):'';
   $('gScore').textContent=num(m.score);
   $('gCode').innerHTML=m.path.map((x,i)=>`<span class="${i<m.lv?'on':play&&i===m.lv?'now':''}">${i<m.lv||m.phase==='card'?x.sym:'·'}</span>${i===2||i===6?'<i></i>':''}`).join('');
-  $('gSize').textContent=play?`Squares of ${SIZE[m.lv]}`:'';
-  $('gBtns').innerHTML=look?'<button class="pri" data-do="guess">Guess the DIGIPIN</button>'
-    :play?`${m.diff.wider?`<button data-do="wide"${m.wide>=GROUND_M.length-1?' disabled':''}>Wider view${cost}</button>`:''}${m.diff.hint?`<button data-do="clue"${m.clue?' disabled':''}>Hint${cost}</button>`:''}<button data-do="back">Back to grid<small>free</small></button><button data-do="skip">Give up<small>${m.replay?'ends the replay':'fails the level'}</small></button>`
+  $('gSize').textContent=play?`Squares of ${SIZE[m.lv]}, ${levelShare()?`earning ${+(levelShare()*100).toFixed(1)}%`:'no points'}`:'';
+  const helps=`<button data-do="wide">${m.wideOn?`Zoom<small>picture: ${GROUND_M[m.wide]} m</small>`:`Wider view${cost}`}</button>${m.diff.hint?'':`<button data-do="clue"${m.clue?' disabled':''}>Hint${m.clue?'<small>shown</small>':cost}</button>`}`;
+  $('gBtns').innerHTML=look?`<button class="pri" data-do="guess">Guess the DIGIPIN</button>${helps}`
+    :play?`${helps}<button data-do="back">Back to grid<small>free</small></button><button data-do="skip">Give up<small>${m.replay?'ends the replay':'fails the level'}</small></button>`
     :`<button class="pri" data-do="next">${gameOver()?'See your score':'Next level'}</button>${canReplay()?`<button data-do="replay">Replay level<small>${replayDeal()}</small></button>`:''}`;
 }
 /* phones: the round layers button would cover a square, so the switch is in the panel */
@@ -279,7 +294,7 @@ function gameGround(on){groundEl.hidden=!on;if(on)gameShot()}
 const gameSee=new ResizeObserver(()=>gameShot());gameSee.observe(groundEl);
 function gameShot(){
   if(!GM||!GM.p||GM.phase==='end')return;
-  if(!groundEl.hidden)groundTiles(groundEl,GROUND_M[0]);
+  if(!groundEl.hidden)groundTiles(groundEl,GROUND_M[GM.wide]);
   if($('gShot'))groundTiles($('gShot'),GROUND_M[GM.wide]);
 }
 function groundTiles(el,metres){
