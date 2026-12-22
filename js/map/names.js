@@ -51,4 +51,4 @@ function nameLang(st){for(const l of st.layers){const y=l.layout||{},t=y['text-f
   if(l.type!=='symbol'||!t||!/"name|\{name/.test(JSON.stringify(t)))continue;
   const country=/country|continent/.test(l.id),kind=/^(waterway|water_lines_labels)$/.test(s)?'river':/^water/.test(s)?'lake'
     :!/^(place|place_labels|boundary_labels)$/.test(s)||country?'':/village|other|suburb|hamlet|quarter|neighbo/.test(l.id)?'village':'place';
-  map.setLayoutProperty(l.id,'text-field',nameText(kind,/^line/.test(y['symbol-placement'])?' ':'\n',l.id,kind==='place'||country?14:12))}}
+  map.setLayoutProperty(l.id,'text-field',nameText(kind,/^line/.test(y['symbol-placement'])?' ':'\n',l.id,kind==='place'||country?14:12),{validate:false})}} /* the check takes long with this much in it */

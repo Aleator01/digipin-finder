@@ -45,10 +45,12 @@ function admAdd(before){
   line('adm_district',5,5,[5,.5,10,1.4,14,2],[4,2],sat?.85:.75);
   line('adm_state',4,3,[3,.7,6,1.5,10,2.8],[5,1.5],.9);
   const by=(d,t)=>['match',['get','l'],5,d,t];
+  /* below the towns and cities, which come first where there is no room for both; a district's name then moves aside */
+  const town=map.getStyle().layers.find(l=>l.type==='symbol'&&/town|city|capital/.test(l.id));
   map.addLayer({id:'adm_names',type:'symbol',source:'adm','source-layer':'names',minzoom:6,filter:['any',['==',['get','l'],5],['>=',['zoom'],8.5]],
-    layout:{'text-field':['get','n'],'text-font':admFont(),'text-transform':by('uppercase','none'),'text-letter-spacing':by(.12,.04),'text-max-width':8,'text-padding':4,
+    layout:{'text-field':['get','n'],'text-font':admFont(),'text-transform':by('uppercase','none'),'text-letter-spacing':by(.12,.04),'text-max-width':8,'text-padding':4,'text-variable-anchor':['center','top','bottom','left','right'],'text-radial-offset':2,'text-justify':'auto',
       'symbol-sort-key':['-',by(0,1e7),['get','a']],'text-size':['interpolate',['linear'],['zoom'],6,by(9.5,9),9,by(13,11),13,by(16,14)]},
-    paint:{'text-color':sat?by('#ffe9b0','#e8f3ff'):light?by('#54407f','#3c6470'):by('#cfc3f2','#a9d3df'),'text-halo-color':light?'rgba(255,255,255,.9)':'rgba(0,0,0,.8)','text-halo-width':1.4}});
+    paint:{'text-color':sat?by('#ffe9b0','#e8f3ff'):light?by('#54407f','#3c6470'):by('#cfc3f2','#a9d3df'),'text-halo-color':light?'rgba(255,255,255,.9)':'rgba(0,0,0,.8)','text-halo-width':1.4}},town&&town.id);
 }
 
 /* ---------- country borders: Natural Earth lines, India's official view ---------- */
