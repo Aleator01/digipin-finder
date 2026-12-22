@@ -59,9 +59,21 @@ function inbAdd(st,before){
   map.addSource('inb',{type:'geojson',data:inbData,attribution:'Natural Earth'});
   if(sat)map.addLayer({id:'inb-halo',type:'line',source:'inb',layout:{'line-join':'round'},paint:{'line-color':'rgba(0,0,0,.45)','line-width':3.6}},under);
   map.addLayer({id:'inb',type:'line',source:'inb',layout:{'line-join':'round'},paint:sat?{'line-color':'#ffd166','line-width':1.6,'line-opacity':.9}:(paint||{'line-color':'#8a8299','line-width':1.4})},under)}
+/* ---------- the language of names: English, or an Indian script where the map data has no English name ----------
+   The base maps write each name in the local language too (OpenFreeMap adds it after the English one, VersaTiles shows it alone),
+   so lakes, rivers, peaks and villages near the border came with Chinese or Tibetan names. A name in any other script that has
+   no English version is left out. OpenFreeMap keeps the English name in name:latin, VersaTiles in
+   name_en. OpenFreeMap also has name_en, but copies the local name into it when there is no English one, so that is checked as well. */
+const NAME_TEXT=(()=>{const
+  /* a style can't look inside a word, so the first and the last letter are checked: Latin, Urdu, or Devanagari to Malayalam */
+  range=(c,a,b)=>['all',['>=',c,a],['<=',c,b]],ok=c=>['any',['<',c,'\u0370'],range(c,'\u1e00','\u206f'),range(c,'\u0600','\u06ff'),range(c,'\u0900','\u0d7f')],
+  use=k=>{const v=['to-string',['get',k]];return[['all',['!=',v,''],ok(['slice',v,0,1]),ok(['slice',v,-1])],v]};
+  return['case',...use('name:latin'),...use('name_en'),...use('name'),'']})();
+function nameLang(st){for(const l of st.layers){const t=l.layout&&l.layout['text-field'];
+  if(l.type==='symbol'&&t&&/"name|\{name/.test(JSON.stringify(t)))map.setLayoutProperty(l.id,'text-field',NAME_TEXT)}}
 var layGen=0;
 map.on('style.load',async()=>{const gen=++layGen,st=map.getStyle(),first=st.layers.find(l=>l.type==='symbol'),before=first&&first.id;
-  admUp=false;layVis();layNote();
+  admUp=false;nameLang(st);layVis();layNote();
   const [ok]=await Promise.all([admReady,inbData||fetch('assets/borders-india-view.geojson').then(r=>r.json()).then(j=>inbData=j).catch(()=>{})]);
   if(gen!==layGen)return; /* the style was switched again meanwhile */
   if(ok){admUp=true;admAdd(before)}
