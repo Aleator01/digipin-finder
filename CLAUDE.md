@@ -12,7 +12,7 @@ The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves
 | `css/game.css` | Styles of the Lost Square game |
 | `js/core/digipin.js` | DIGIPIN grid: bounding box, 4×4 symbols, spiral order, `encode`, display formats (`disp`, `raw`, `fmt`, `DSYM`) |
 | `js/map/map.js` | MapLibre map, providers (OpenFreeMap / VersaTiles / OSM), satellite style, automatic fallback |
-| `js/map/layers.js` | Names, district/taluka names, roads and borders on every base map: the switches, `assets/admin-india.pmtiles`, India-view country borders |
+| `js/map/layers.js` | Names (English plus the local Indian script, no other scripts: `nameText`), district/taluka names, roads and borders on every base map: the switches, `assets/admin-india.pmtiles`, India-view country borders |
 | `js/map/globe.js` | Globe view: projection (`ballSync`, `onBall`), box sizes note |
 | `js/map/view.js` | Map helpers: interaction on/off, canvas size, `P` (project, flat or globe), `cur`, `fit`, `homeCam` |
 | `js/map/scale.js` | Scale bar (km and m) |
