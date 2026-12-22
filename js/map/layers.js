@@ -4,6 +4,9 @@ const layOn={};
 function layPref(k,old){let v=null;try{v=localStorage.getItem('digipin-show-'+k);if(v===null&&old)v=localStorage.getItem(old)}catch(e){}layOn[k]=v!=='0'}
 /* the first version of these switches was for satellite only; its choices carry over */
 layPref('names','digipin-sat-labels');layPref('admin');layPref('roads','digipin-sat-roads');layPref('borders','digipin-sat-borders');
+/* while a game is on it decides about names and roads itself, without touching the saved switches: a function giving {names, roads}, or null */
+var layForce=null;
+const layIs=k=>{const f=layForce&&layForce();return f&&k in f?f[k]:layOn[k]};
 function setLay(k,on){layOn[k]=on;try{localStorage.setItem('digipin-show-'+k,on?'1':'0')}catch(e){}layVis()}
 
 /* ---------- which layer of a base style is what (OpenFreeMap uses the OpenMapTiles names, VersaTiles the Shortbread names) ---------- */
@@ -16,8 +19,8 @@ function layKind(l){const s=l['source-layer']||'';
 /* the base maps' own country and disputed lines are never shown: they follow the situation on the ground, not India's official view */
 const baseCountry=id=>/^boundary_(2|disputed)$|^boundary[_-]country/.test(id);
 function layShown(l){const k=layKind(l);
-  return k==='admin'?layOn.names&&layOn.admin:k==='road-name'?layOn.names&&layOn.roads
-    :k==='base-border'?layOn.borders&&!admUp&&!baseCountry(l.id):k?layOn[k]:null}
+  return k==='admin'?layIs('names')&&layIs('admin'):k==='road-name'?layIs('names')&&layIs('roads')
+    :k==='base-border'?layIs('borders')&&!admUp&&!baseCountry(l.id):k?layIs(k):null}
 function layVis(){let st;try{st=map.getStyle()}catch(e){}if(!st)return;
   for(const l of st.layers){const on=layShown(l);if(on===null)continue;const v=on?'visible':'none',now=(l.layout&&l.layout.visibility)||'visible';if(v!==now)map.setLayoutProperty(l.id,'visibility',v)}}
 
