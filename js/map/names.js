@@ -38,15 +38,19 @@ function nameText(kind,sep,id,px){
     local=all=>{const r=[INDIC],t=all||kind!=='river';if(t)r.push(TIB);if(all||!far)r.push(URDU);
       const cut=t?[['slice',own,['+',gap,1]],['slice',own,0,gap]].flatMap(v=>[within(v,TIB),v]):[];
       return['case',...r.flatMap(x=>[within(own,x),own]),...cut,'']};
-  /* the state's language: cities, towns, villages and the states themselves */
-  const state=[],plain=v=>['case',['in','(',v],['slice',v,0,['index-of','(',v]],v]; /* without a note in brackets, such as the district */
-  if(locData&&(kind==='place'||kind==='village'))for(const [l,co] of Object.entries(locData.areas)){
-    const v=TILE_LANGS.includes(l)&&prov!=='vt'?plain(str('name:'+l)):(t=>t&&Object.keys(t).length?['match',['var','eng'],...Object.entries(t).flat(),'']:null)(locData[kind==='village'?'villages':'towns'][l]);
-    if(v)state.push(['all',['!=',v,''],['within',{type:'MultiPolygon',coordinates:co}]],v)}
-  const E=['var','eng'],L=['var','loc'];
-  return['let','eng',eng,['let','loc',state.length?['case',...state,local()]:local(),
+  /* the state's language: cities, towns, villages and the states themselves. A let is worked out again at every use, so it is used as little as possible */
+  const E=['var','eng'],box=(x,y,n)=>['within',{type:'Polygon',coordinates:[[[x,y],[x+n,y],[x+n,y+n],[x,y+n],[x,y]]]}],
+    plain=v=>['case',['in','(',v],['slice',v,0,['index-of','(',v]],v]; /* without a note in brackets, such as the district */
+  let loc=local();
+  if(locData&&(kind==='place'||kind==='village')){
+    const lang=['case',...locData.areas.flatMap(([x,y,parts])=>[box(x,y,locData.cell),['case',...parts.flatMap(([l,co])=>[['within',{type:'MultiPolygon',coordinates:co}],l]),'']]),''],
+      by=Object.keys(locData.towns).flatMap(l=>{const t=locData[kind==='village'?'villages':'towns'][l];
+        return TILE_LANGS.includes(l)&&prov!=='vt'?[l,plain(str('name:'+l))]:t&&Object.keys(t).length?[l,['match',E,...Object.entries(t).flat(),'']]:[]});
+    loc=['let','state',['match',lang,...by,''],['case',['!=',['var','state'],''],['var','state'],local()]]}
+  const L=['var','loc'];
+  return['let','eng',eng,['let','loc',loc,
     ['case',['==',E,''],['let','only',local(true),['case',['==',['var','only'],''],['format','',{}],locPic(id,px,['var','only'])]],
-      ['any',['==',L,''],['==',L,E]],['format',E,{}],['format',E,{},sep,{},...locPic(id,px,L).slice(1)]]]]}
+      ['==',L,''],['format',E,{}],['format',E,{},sep,{},...locPic(id,px,L).slice(1)]]]]}
 function nameLang(st){for(const l of st.layers){const y=l.layout||{},t=y['text-field'],s=l['source-layer']||'';
   if(l.type!=='symbol'||!t||!/"name|\{name/.test(JSON.stringify(t)))continue;
   const country=/country|continent/.test(l.id),kind=/^(waterway|water_lines_labels)$/.test(s)?'river':/^water/.test(s)?'lake'

@@ -3,7 +3,8 @@ usage: python3 tools/build_local_names.py WORKDIR      (needs pyarrow and shapel
 WORKDIR must hold
   states.geojson  https://raw.githubusercontent.com/datta07/INDIAN-SHAPEFILES/master/INDIA/INDIA_STATES.geojson
   div.parquet     the theme=divisions/type=division file of an Overture Maps release (OpenStreetMap data, about 600 MB)
-Result: {areas:{language:MultiPolygon coordinates}, towns:{language:{English:local}}, villages:{...}}
+Result: {areas:[[west,south,[[language,MultiPolygon coordinates],...]],...] in cells of CELL degrees (the map checks a cell first, then only what is in it,
+because checking whole states for every name is slow), towns:{language:{English:local}}, villages:{...}}
 OpenFreeMap's tiles carry hi, ta, te, kn, ml, bn, pa and ur names themselves, so villages are kept only for the other languages."""
 import collections,json,re,sys
 import pyarrow.compute as pc,pyarrow.parquet as pq,shapely
@@ -47,8 +48,16 @@ for i in range(f.metadata.num_row_groups):
             d=names[kind][l]
             if d.setdefault(en,v)!=v: clash.add((kind,l,en))
 for k,l,en in clash: names[k][l].pop(en,None)
+CELL=4;cells=[]
+for x in range(68,98,CELL):
+    for y in range(4,40,CELL):
+        b=box(x,y,x+CELL,y+CELL);parts=[]
+        for l,g in sorted(out.items(),key=lambda t:shapely.get_num_coordinates(t[1])):
+            ps=[p for p in shapely.get_parts(g.intersection(b)) if p.geom_type=='Polygon' and p.area>1e-6]
+            if ps: parts.append([l,shapely.multipolygons(ps)])
+        if parts: cells.append([x,y,parts])
 R=lambda c:[R(x) for x in c] if isinstance(c[0],(list,tuple)) else [round(c[0],3),round(c[1],3)]
-json.dump({'areas':{l:R(mapping(g)['coordinates']) for l,g in out.items()},**{k:{l:dict(sorted(d.items())) for l,d in v.items()} for k,v in names.items()}},
+json.dump({'cell':CELL,'areas':[[x,y,[[l,R(mapping(g)['coordinates'])] for l,g in ps]] for x,y,ps in cells],**{k:{l:dict(sorted(d.items())) for l,d in v.items()} for k,v in names.items()}},
   open('assets/local-names.json','w'),ensure_ascii=False,separators=(',',':'))
 for l,g in out.items(): print(l,'points',shapely.get_num_coordinates(g),*(f"{k} {len(names[k][l])}/{n[k,l]}" for k in names))
-print('clashes',len(clash))
+print('clashes',len(clash),'cells',len(cells),'most points in a cell',max(sum(shapely.get_num_coordinates(g) for _,g in c[2]) for c in cells))
