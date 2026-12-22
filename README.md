@@ -21,6 +21,7 @@ The real-map page is split into small files: `css/` for styles and `js/` for the
 
 - Click the map, type a latitude/longitude, enter a full or partial DIGIPIN, or use your current location (real-map version).
 - Globe view: the grid on the round Earth, with real box sizes. Finding a DIGIPIN works there too.
+- City, town and village names in English with the state's own script under them (சென்னை, मुंबई, ਅੰਮ੍ਰਿਤਸਰ), where the map data has one.
 - Settings for every map (street, satellite, flat, globe): place names, district and taluka names, roads, borders, latitude and longitude lines, equator and tropics.
 - Lost Square, a game: you see the ground at a mystery spot, then guess its DIGIPIN square by square from the top level down. 4 tries inside each level, 3 lives for the game, and an analysis at the end. Modes: Classic, Daily, Rush and One life, on Easy (wider view and hint from the start), Medium (a hint costs a quarter of the points) or Hard (a wider view and a hint cost a quarter each, and no place names). After each level you see how far off every wrong guess was. A finished level can be replayed once: half points on Easy, none on Medium, and 25 points off for each wrong square on Hard.
 - Zoom buttons, Streets / Satellite switch, Fast mode, sound toggle, replay.
@@ -36,6 +37,7 @@ The grid follows the DIGIPIN technical document from the Department of Posts: bo
 - QR codes: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT licence, inlined in both pages with its copyright line.
 - Map library: MapLibre GL JS (BSD-3-Clause). Maps: OpenFreeMap, VersaTiles, OpenStreetMap (© OpenStreetMap contributors, ODbL), Esri World Imagery.
 - Country borders and the offline outline map: Natural Earth (public domain).
+- Town names in the local language, and the areas each language is used in: OpenStreetMap through Overture Maps (© OpenStreetMap contributors, ODbL) and Survey of India state borders from [INDIAN-SHAPEFILES](https://github.com/datta07/INDIAN-SHAPEFILES) (MIT), packed in `assets/local-names.json` by `tools/build_local_names.py`. That file is under the ODbL.
 - State and district borders and names: OpenStreetMap through Overture Maps (© OpenStreetMap contributors, ODbL), with the districts beyond the Line of Control from Survey of India data. Taluka borders and names: Local Government Directory / Survey of India data from [INDIAN-SHAPEFILES](https://github.com/datta07/INDIAN-SHAPEFILES) (MIT). They are packed in `assets/admin-india.pmtiles` by `tools/build_admin.sh`, and that file is under the ODbL. Talukas change often, so a few may be out of date.
 - PMTiles reader: [pmtiles](https://github.com/protomaps/PMTiles) (BSD-3-Clause).
 - The DIGIPIN grid follows the Department of Posts technical document. This is an unofficial site, not made by India Post.
