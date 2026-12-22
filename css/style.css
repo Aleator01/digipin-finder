@@ -158,7 +158,6 @@ input.bad{border-color:var(--red)!important;outline-color:var(--red)}
 .globeinfo th,.globeinfo td{text-align:right;padding:2px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
 .globeinfo th:first-child,.globeinfo td:first-child{text-align:left}
 .globeinfo th{font-weight:500;color:var(--mute)}
-#gLvl{color:var(--mute)}
 .fig.globe-on .hint{display:none}
 .fig.globe-on:not(.globe-near) .scalebar{display:none}
 .chk.sub{margin-left:26px}
