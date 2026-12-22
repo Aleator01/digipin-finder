@@ -39,9 +39,9 @@ function nameText(kind,sep,id,px){
       const cut=t?[['slice',own,['+',gap,1]],['slice',own,0,gap]].flatMap(v=>[within(v,TIB),v]):[];
       return['case',...r.flatMap(x=>[within(own,x),own]),...cut,'']};
   /* the state's language: cities, towns, villages and the states themselves */
-  const state=[];
+  const state=[],plain=v=>['case',['in','(',v],['slice',v,0,['index-of','(',v]],v]; /* without a note in brackets, such as the district */
   if(locData&&(kind==='place'||kind==='village'))for(const [l,co] of Object.entries(locData.areas)){
-    const v=TILE_LANGS.includes(l)&&prov!=='vt'?str('name:'+l):(t=>t&&Object.keys(t).length?['match',['var','eng'],...Object.entries(t).flat(),'']:null)(locData[kind==='village'?'villages':'towns'][l]);
+    const v=TILE_LANGS.includes(l)&&prov!=='vt'?plain(str('name:'+l)):(t=>t&&Object.keys(t).length?['match',['var','eng'],...Object.entries(t).flat(),'']:null)(locData[kind==='village'?'villages':'towns'][l]);
     if(v)state.push(['all',['!=',v,''],['within',{type:'MultiPolygon',coordinates:co}]],v)}
   const E=['var','eng'],L=['var','loc'];
   return['let','eng',eng,['let','loc',state.length?['case',...state,local()]:local(),
