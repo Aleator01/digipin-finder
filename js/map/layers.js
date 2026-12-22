@@ -59,29 +59,10 @@ function inbAdd(st,before){
   map.addSource('inb',{type:'geojson',data:inbData,attribution:'Natural Earth'});
   if(sat)map.addLayer({id:'inb-halo',type:'line',source:'inb',layout:{'line-join':'round'},paint:{'line-color':'rgba(0,0,0,.45)','line-width':3.6}},under);
   map.addLayer({id:'inb',type:'line',source:'inb',layout:{'line-join':'round'},paint:sat?{'line-color':'#ffd166','line-width':1.6,'line-opacity':.9}:(paint||{'line-color':'#8a8299','line-width':1.4})},under)}
-/* ---------- the language of names: English, with the name in the local Indian script under it where the map has one ----------
-   OpenStreetMap's own name of a place near the border can hold several languages at once ("班公错 སྤང་གོང་མཚོ།"). Kept: English,
-   Indian scripts, Urdu, and the Tibetan script (Ladakhi is written in it). Left out: Chinese and every other script.
-   English is name:latin (OpenFreeMap) or name_en (VersaTiles; OpenFreeMap's name_en can be a copy of the local name, so it is checked).
-   The local name is name:nonlatin (OpenFreeMap) or name (VersaTiles). */
-function nameText(kind,sep){
-  /* a style can't look inside a word, so a script is told by the first and the last letter */
-  const within=(v,...r)=>['all',...[['slice',v,0,1],['slice',v,-1]].map(c=>['any',...r.map(([a,b])=>['all',['>=',c,a],['<=',c,b]])])],
-    LATIN=[['\u0001','\u036f'],['\u1e00','\u206f']],INDIC=['\u0900','\u0dff'],URDU=['\u0600','\u06ff'],TIB=['\u0f00','\u0fff'],
-    str=k=>['to-string',['get',k]],eng=['case',...['name:latin','name_en','name'].flatMap(k=>[within(str(k),...LATIN),str(k)]),''],
-    own=['to-string',['coalesce',['get','name:nonlatin'],['get','name']]],gap=['index-of',' ',own],
-    /* rivers cross borders, and their local name often comes from the far side: no Tibetan or Urdu next to a river's English name, no Urdu next to a lake's */
-    local=all=>{const r=[INDIC],t=all||kind!=='river';if(t)r.push(TIB);if(all||!kind)r.push(URDU);
-      const cut=t?[['slice',own,['+',gap,1]],['slice',own,0,gap]].flatMap(v=>[within(v,TIB),v]):[];
-      return['case',...r.flatMap(x=>[within(own,x),own]),...cut,'']};
-  return['case',['==',eng,''],local(true),['==',local(),''],eng,['concat',eng,sep,local()]]}
-function nameLang(st){for(const l of st.layers){const y=l.layout||{},t=y['text-field'],s=l['source-layer']||'';
-  if(l.type!=='symbol'||!t||!/"name|\{name/.test(JSON.stringify(t)))continue;
-  map.setLayoutProperty(l.id,'text-field',nameText(/^(waterway|water_lines_labels)$/.test(s)?'river':/^water/.test(s)?'lake':'',/^line/.test(y['symbol-placement'])?' ':'\n'))}}
 var layGen=0;
 map.on('style.load',async()=>{const gen=++layGen,st=map.getStyle(),first=st.layers.find(l=>l.type==='symbol'),before=first&&first.id;
   admUp=false;nameLang(st);layVis();layNote();
-  const [ok]=await Promise.all([admReady,inbData||fetch('assets/borders-india-view.geojson').then(r=>r.json()).then(j=>inbData=j).catch(()=>{})]);
+  const [ok]=await Promise.all([admReady,locData?0:locReady.then(()=>{if(gen===layGen)nameLang(st)}),inbData||fetch('assets/borders-india-view.geojson').then(r=>r.json()).then(j=>inbData=j).catch(()=>{})]);
   if(gen!==layGen)return; /* the style was switched again meanwhile */
   if(ok){admUp=true;admAdd(before)}
   inbAdd(st,before);layVis()});
