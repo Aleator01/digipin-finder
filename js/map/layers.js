@@ -29,7 +29,15 @@ function layVis(){let st;try{st=map.getStyle()}catch(e){}if(!st)return;
    or taluka names, so both come from assets/admin-india.pmtiles, built by tools/build_admin.sh. If that file can't be read,
    the base map's own state and district lines stay on. */
 const ADM_URL=new URL('assets/admin-india.pmtiles',location.href).href;
-var admUp=false,admFile=new pmtiles.PMTiles(ADM_URL);
+/* The file is read in small pieces. A host that ignores range requests (Cloudflare's static files do) sends all 5 MB instead;
+   then it is fetched once, kept, and the pieces are cut from it here. */
+const admNet=new pmtiles.FetchSource(ADM_URL);var admAll=null;
+const admSrc={getKey:()=>ADM_URL,async getBytes(at,len,signal,etag){
+  if(!admAll)try{return await admNet.getBytes(at,len,signal,etag)}catch(e){
+    if(!/Byte Serving/.test(e.message))throw e;
+    if(!admAll){admAll=fetch(ADM_URL).then(r=>{if(!r.ok)throw new Error('borders file: '+r.status);return r.arrayBuffer()});admAll.catch(()=>{admAll=null})}}
+  return{data:(await admAll).slice(at,at+len)}}};
+var admUp=false,admFile=new pmtiles.PMTiles(admSrc);
 {const pr=new pmtiles.Protocol();pr.add(admFile);maplibregl.addProtocol('pmtiles',pr.tile)}
 const admReady=admFile.getHeader().then(()=>true,()=>false);
 /* each map style brings its own fonts; styles made of pictures have none, so they borrow OpenFreeMap's */

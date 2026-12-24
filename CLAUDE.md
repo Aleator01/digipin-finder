@@ -1,6 +1,8 @@
 # DIGIPIN finder: where the code lives
 
-The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves the repo root as it is: no build step.
+The site is `index.html` + `css/` + the files in `js/`. It opens as it is, with no build step (GitHub Pages serves the repo root that way).
+
+For Cloudflare, `npm run build` (`tools/build_site.mjs`) makes a compressed copy in `dist/`, and `wrangler.jsonc` publishes that folder. `npm run preview` serves it on this computer with the same headers. `dist/` is never committed.
 
 `index.html` holds only the page markup (sidebar, map, buttons), a tiny theme script in `<head>` (runs before paint so there is no flash), and the `<script>` tags.
 
@@ -54,7 +56,11 @@ The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves
 - The localStorage key `digipin-game` holds the game's best scores, today's daily game and the places already seen.
 - The keys `digipin-show-*`, `digipin-latlon`, `digipin-tropics` in localStorage hold the map layer switches.
 - `assets/local-names.json` (language areas, town names) is built by `tools/build_local_names.py`.
-- `assets/admin-india.pmtiles` is built by `tools/build_admin.sh`. Test through a web server that supports range requests (GitHub Pages does; `python -m http.server` does not, and then only the base map's own borders show).
+- `assets/admin-india.pmtiles` is built by `tools/build_admin.sh`. It is read in pieces with range requests. Where the host ignores those (Cloudflare's static files, `python -m http.server`), `layers.js` downloads the whole 5 MB once instead.
 - Every css and js link in `index.html` ends in `?v=N`. Raise N on all of them with every change to those files (`sed -i 's/?v=3"/?v=4"/' index.html`). Without it a browser can pair a new page with an old saved file, and buttons stop working.
+- The Cloudflare copy has a strict Content-Security-Policy, written by `tools/build_site.mjs`. A new outside service (map, search, font, ad, counter) has to be added there, or the browser refuses to load it. The GitHub Pages copy has no such rule, so check with `npm run preview`.
+- The build puts all js files inside one function and shortens the names. Don't reach a variable of ours through `window.` or an `onclick="..."` attribute: it works on GitHub Pages and breaks on Cloudflare.
+- Don't lock or scramble `admin-india.pmtiles` or `local-names.json`: the ODbL asks for an open copy to be offered beside any locked one.
+- MapLibre's version is named in both `index.html` and `package.json`. The build stops if they differ.
 - New file: add its `<script>` tag in the right place and a line in the table above.
 - `offline/index.html` (the artifact version) stays one self-contained file on purpose.

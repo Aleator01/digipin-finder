@@ -1,0 +1,15 @@
+{
+  "name": "digipin-finder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build_site.mjs",
+    "preview": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "maplibre-gl": "5.24.2",
+    "wrangler": "4.177.0"
+  }
+}
