@@ -17,6 +17,10 @@ Click anywhere in India and watch it find the 10-character [DIGIPIN](https://www
 
 The real-map page is split into small files: `css/` for styles and `js/` for the code, grouped by feature (grid, map, globe, animation, sound, panel, share, search, game). [CLAUDE.md](CLAUDE.md) maps which file holds what.
 
+## Hosting on Cloudflare
+
+`npm install`, then `npm run build` writes the site to `dist/`: joined and compressed code, scrambled game answers, MapLibre served from the site itself, and security headers. In Cloudflare (Workers & Pages, import the repository) the build command is `npm run build` and the deploy command is `npx wrangler deploy`. `npm run preview` tries it on your own computer first.
+
 ## Features
 
 - Click the map, type a latitude/longitude, enter a full or partial DIGIPIN, or use your current location (real-map version).

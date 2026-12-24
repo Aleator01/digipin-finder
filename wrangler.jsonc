@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers, static files only: no server code runs, so there is nothing to break into and no daily request limit
+  "name": "digipin-finder",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
