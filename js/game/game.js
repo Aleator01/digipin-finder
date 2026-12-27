@@ -55,8 +55,8 @@ function gameView(v){document.body.classList.toggle('gmenu',v!=='play');gameEl.d
 async function gameOpen(){
   if(gameOn)return;
   if(mq.matches)drawer(false);
-  stopRun();clearMarker();setGlobe(false);map.stop();
-  gameWas={prov,layer};gameOn=true;hover=null;
+  stopRun();clearMarker();map.stop();
+  gameWas={prov,layer,globe};gameOn=true;hover=null;
   document.body.classList.add('gaming');gameMenu();
   await twoFrames();map.resize();const h=homeCam();map.jumpTo({center:[h.lng,h.lat],zoom:h.z});
 }
@@ -64,7 +64,7 @@ async function gameClose(){
   if(!gameOn)return;
   gameStop();gameOn=false;document.body.classList.remove('gaming','gmenu');gameEl.innerHTML='';
   gameLayers(false);if(prov!==gameWas.prov&&!onVtFallback())setProv(gameWas.prov);if(layer!==gameWas.layer)setLayer(gameWas.layer);
-  clearMarker();await twoFrames();map.resize();const h=homeCam();map.jumpTo({center:[h.lng,h.lat],zoom:h.z});$('gamePlay').focus({preventScroll:true});
+  setGlobe(gameWas.globe);clearMarker();await twoFrames();map.resize();const h=homeCam();map.jumpTo({center:[h.lng,h.lat],zoom:h.z});$('gamePlay').focus({preventScroll:true});
 }
 /* the map can switch provider by itself when OpenFreeMap is down; that choice stays */
 const onVtFallback=()=>prov==='vt'&&!$('provNote').hidden;
@@ -91,13 +91,13 @@ function gameMenu(){
     <div class="g-diff"><div class="seg" role="group" aria-label="Difficulty">${Object.entries(GAME_DIFFS).map(([k,x])=>`<button data-diff="${k}" aria-pressed="${k===gameSave.diff}">${x.name}</button>`).join('')}</div>
     <p class="g-note" aria-live="polite">${GAME_DIFFS[gameSave.diff].about}</p></div>
     <div class="g-modes">${Object.entries(GAME_MODES).map(([k,m])=>`<button data-mode="${k}"><b>${m.name}</b><em>${best(k)}</em><span>${m.about}</span></button>`).join('')}</div>
-    <p class="g-note">While guessing, the map shows roads but no names, and Satellite shows no roads. Move, zoom and switch as much as you like. Tap a square to choose it, or type its character.</p>`;
+    <p class="g-note">While guessing, the map shows roads but no names, and Satellite shows no roads. Move, zoom and switch as much as you like, also to the globe. Tap a square to choose it, or type its character.</p>`;
 }
 const dailyDone=d=>d.rows.length>=GAME_MODES.daily.levels||d.lives<=0;
 gameEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.mode)return gameStart(b.dataset.mode);
   if(b.dataset.diff){const at=gameEl.scrollTop;gameSave.diff=b.dataset.diff;gameStore();gameMenu();gameEl.scrollTop=at;return gameEl.querySelector(`[data-diff=${gameSave.diff}]`).focus({preventScroll:true})}
   const f={close:gameClose,menu:gameMenu,guess:gameGuess,wide:gameWide,clue:gameClue,back:()=>gameRun(gameHome),skip:()=>{if(GM.phase==='play'&&!GM.busy)gameLevelEnd(false)},next:gameNext,replay:gameReplay,
-    again:()=>gameStart(GM.mode),share:gameShare,layer:()=>{$('lyT').click();gameLayer()},retry:gameShot}[b.dataset.do];if(f)f()});
+    again:()=>gameStart(GM.mode),share:gameShare,layer:()=>{$('lyT').click();gameLayer()},globe:()=>setGlobe(!globe),retry:gameShot}[b.dataset.do];if(f)f()});
 
 /* ---------- a game ----------
    GM.phase: look (the ground fills the map), play (choosing squares), card (a level is over), end (the analysis) */
@@ -116,7 +116,7 @@ function gameStart(mode){
   if(GM.ms)GM.left=GM.ms;
   GM.clock=setInterval(gameTick,200);
   gameView('play');
-  gameEl.innerHTML=`<div class="g-bar"><span id="gWhere"></span><span id="gHearts" class="g-hearts" role="img"></span><span id="gTime"></span><b id="gScore"></b><button class="g-layer" id="gLayer" data-do="layer" aria-label="Switch between the map and satellite">Satellite</button><button class="g-x" data-do="menu" aria-label="Leave this game" title="Leave this game">✕</button></div>
+  gameEl.innerHTML=`<div class="g-bar"><span id="gWhere"></span><span id="gHearts" class="g-hearts" role="img"></span><span id="gTime"></span><b id="gScore"></b><button class="g-layer" id="gLayer" data-do="layer" aria-label="Switch between the map and satellite">Satellite</button><button class="g-layer g-globe" id="gGlobe" data-do="globe" aria-label="Globe view" title="Globe view">${$('globe').innerHTML}</button><button class="g-x" data-do="menu" aria-label="Leave this game" title="Leave this game">✕</button></div>
     <div class="g-code" id="gCode" aria-label="Squares found"></div>
     <div class="g-tries"><span id="gTries" class="g-dots" role="img"></span><em id="gSize"></em></div>
     <div class="g-shot" id="gShot">${GROUND_HTML}</div>
@@ -154,7 +154,14 @@ const gameBox=()=>GM.lv?GM.path[GM.lv-1].cell:B;
 async function gameHome(id){
   if(!GM||GM.phase!=='play')return;
   GM.busy=true;interact(false);gridB=gameBox();prevB=GM.lv?GM.path[GM.lv-1].parent:null;gridA=1;
-  try{await fly(fit(gridB,GM.lv?.86:.94),700,id)}finally{if(id===RUN){if(GM)GM.busy=false;gameHands()}}
+  try{await fly(GM.lv||globe?fit(gridB):homeCam(),700,id)}finally{if(id===RUN){if(GM)GM.busy=false;gameHands()}}
+}
+/* the view changed between flat and globe: show the same square, or the answer, in the new one */
+function gameGlobe(){
+  gameLayer();
+  if(GM&&GM.phase==='play')gameRun(gameHome);
+  else if(path)gameAnswer(700);
+  else{const h=homeCam();map.jumpTo({center:[h.lng,h.lat],zoom:h.z})}
 }
 /* the player may move the map, but a double click is two quick choices, not a zoom */
 function gameHands(){interact(true);if(gameOn&&GM&&GM.phase==='play')map.doubleClickZoom.disable()}
@@ -220,9 +227,10 @@ function gameLevelEnd(ok,timeUp=false){
   path=full;locked=path.length;pin=GM.at;prevB=null;gridB=path[DEPTH-1].cell;gridA=0;
   gameBar();
   $('gMsg').innerHTML=`<b>${timeUp?'Time is up.':again?`Replay ${ok?'cleared':'over'}, ${GM.pts?`${signed(GM.pts)} points`:'no points'}.`:ok?'Level cleared.':'Level failed, one game life lost.'}</b> It was <b>${esc(p[0])}</b>, ${esc(p[1])}. <span class="g-pin">${DSYM}${esc(disp(raw(full)))}</span>${offList(GM.off)}`;
-  /* the last squares are picked inside the level 9 square; the view then backs out two levels, to the level 7 square */
-  gameRun(async id=>{interact(false);try{await fly(fit(path[6].cell,.86),ok?1200:1600,id)}finally{if(id===RUN)gameHands()}});
+  gameAnswer(ok?1200:1600);
 }
+/* the last squares are picked inside the level 9 square; the view then backs out two levels, to the level 7 square */
+const gameAnswer=ms=>gameRun(async id=>{interact(false);try{await fly(fit(path[6].cell),ms,id)}finally{if(id===RUN)gameHands()}});
 const gameOver=()=>GM.lives<=0||GM.levels&&GM.rows.length>=GM.levels||GM.ms&&GM.left<=0;
 function gameNext(){if(!GM||GM.phase!=='card')return;if(gameOver())gameEnd();else gameLevel()}
 /* the clock only runs while the player is guessing */
@@ -280,8 +288,8 @@ function gameBar(){
     :play?`${helps}<button data-do="back">Back to grid<small>free</small></button><button data-do="skip">Give up<small>${m.replay?'ends the replay':'fails the level'}</small></button>`
     :`<button class="pri" data-do="next">${gameOver()?'See your score':'Next level'}</button>${canReplay()?`<button data-do="replay">Replay level<small>${replayDeal()}</small></button>`:''}`;
 }
-/* phones: the round layers button would cover a square, so the switch is in the panel */
-function gameLayer(){$('gLayer').textContent=layer==='map'?'Satellite':'Map';$('gLayer').disabled=prov==='vt'}
+/* phones: the round layers and globe buttons would cover a square, so those switches are in the panel */
+function gameLayer(){if(!$('gLayer'))return;$('gGlobe').setAttribute('aria-pressed',globe);$('gLayer').textContent=layer==='map'?'Satellite':'Map';$('gLayer').disabled=prov==='vt'}
 
 /* ---------- the ground: plain Esri tiles round the spot, with no names or labels, so no second map has to run ----------
    Esri's pictures stop at zoom 18, about half a metre a dot. A level 9 square is only some 25 dots wide there, so the picture shows it
@@ -328,8 +336,9 @@ function gameDraw(){
   }
   /* outlines last, so no square's shade covers its neighbour's line, and just inside the square, so the red grid does not cover them.
      White beside the blue keeps it clear on satellite */
-  for(const {q} of seen){const w=q.x1-q.x0,h=q.y1-q.y0,thin=w<24,d=thin?1:5;
-    for(const [ink,t] of [['rgba(255,255,255,.9)',thin?3:7],[WRONG_INK,thin?2:4]]){ctx.strokeStyle=ink;ctx.lineWidth=t;ctx.strokeRect(q.x0+d,q.y0+d,Math.max(1,w-2*d),Math.max(1,h-2*d))}}
+  for(const {cell:c,q} of seen){const w=q.x1-q.x0,h=q.y1-q.y0,thin=w<24,d=thin?1:5,dx=Math.min(d/w,.4)*(c.maxLon-c.minLon),dy=Math.min(d/h,.4)*(c.maxLat-c.minLat);
+    const inner={minLon:c.minLon+dx,maxLon:c.maxLon-dx,minLat:c.minLat+dy,maxLat:c.maxLat-dy};
+    for(const [ink,t] of [['rgba(255,255,255,.9)',thin?3:7],[WRONG_INK,thin?2:4]])line(inner,ink,t)}
 }
 
 $('gamePlay').addEventListener('click',gameOpen);$('gameBtn').addEventListener('click',gameOpen);
