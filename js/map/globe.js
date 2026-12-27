@@ -31,7 +31,7 @@ function gInfo(){const mer=l=>Math.log(Math.tan(Math.PI/4+l*RAD/2)),flat=r=>mer(
 
 /* ---------- switching ---------- */
 const gHome=()=>({lng:(B.minLon+B.maxLon)/2,lat:(B.minLat+B.maxLat)/2,z:Math.log2(Math.min(W,H*.95)/(innerWidth<=820?1.05:1.45)/330)+1.55});
-function gProj(){try{map.setProjection({type:globe?'globe':'mercator'})}catch(e){}}
+function gProj(){try{map.setProjection({type:globe?'globe':'mercator'});capSync()}catch(e){}}
 /* the game keeps its own square and camera, and does not switch while a move is under way */
 function setGlobe(on){if(on===globe||gameOn&&GM&&GM.busy)return;if(running)stopRun();
   globe=on;$('globe').setAttribute('aria-pressed',on);fig.classList.toggle('globe-on',on);$('globeInfo').hidden=!on;if(!gameOn&&!path)gridB=B;
