@@ -31,7 +31,7 @@ The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves
 | `js/ui/mobile.js` | Phones: drawer behind ☰, code/place bars on the map, layers button |
 | `js/ui/inputs.js` | DIGIPIN box and lat/lon box checks, code box submit, `#CODE` link on load |
 | `js/ui/settings.js` | Theme, map pointer, square labels checkbox |
-| `js/ui/context-menu.js` | Right-click / long-press menu: open in Google Maps |
+| `js/ui/context-menu.js` | Right-click / long-press menu: open in Google Maps. In the game only once a level is over (`ctxOk`) |
 | `js/ui/bookmarks.js` | Saved places |
 | `js/ui/history.js` | Clear marker, Recent history |
 | `js/ui/controls.js` | Run bar and buttons: stop, replay, home, copy, fast, sound |
