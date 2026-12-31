@@ -16,6 +16,7 @@ The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves
 | `js/map/layers.js` | District/taluka names, roads and borders on every base map: the switches, `assets/admin-india.pmtiles`, India-view country borders |
 | `js/map/globe.js` | Globe view: projection (`ballSync`, `onBall`), box sizes note |
 | `js/map/poles.js` | Polar caps on the globe: cover the part past 85° where map tiles end and get stretched |
+| `js/map/poles-photo.js` | Satellite view: real imagery of both poles from Esri's two polar maps, drawn over the caps by a WebGL layer of its own |
 | `js/map/view.js` | Map helpers: interaction on/off, canvas size, `P` (project, flat or globe), `cur`, `fit`, `homeCam` |
 | `js/map/scale.js` | Scale bar (km and m) |
 | `js/map/input.js` | Hover, click to pick, lat/lon form, zoom buttons |
