@@ -1,6 +1,33 @@
-/* Satellite pictures of the poles on the globe. The world imagery stops at about 85° north and south, but Esri has the same kind of
-   imagery in two polar maps (seen from above each pole, not Mercator). MapLibre can't draw those, so this is a small WebGL layer of its own:
-   a round sheet over each pole, coloured from the polar tiles. Until they arrive, or if they fail, the plain caps of poles.js show. */
+/* The poles of a MapLibre globe. Web map tiles stop at about 85° north and south, and MapLibre stretches their last row of pixels (or their
+   shapes) to the pole, which shows as streaks and wedges meeting in a point. A cap in the colour of the map around it covers that part.
+   On satellite pictures, real polar imagery is then laid over it. A plain script: it adds GlobePoles to window.IndiaMapLayers. */
+(function(){
+'use strict';
+
+const ID='gpo-',RAD=Math.PI/180;
+/* the WGS84 shape of the Earth: radius at the equator in metres, and eccentricity squared */
+const WA=6378137,WE2=.00669437999014;
+
+/* ---------- plain caps ---------- */
+/* the cap fades in between these latitudes. It is a pile of see-through rings that all reach the pole; the last one hides what is left */
+const CAP_FROM=84,CAP_FULL=84.95,CAP_RINGS=16;
+function capShapes(ink){const fs=[];
+  ink.forEach((c,i)=>{if(!c)return;const s=i?-1:1;
+    for(let k=1;k<=CAP_RINGS;k++){const a=s*(CAP_FROM+(CAP_FULL-CAP_FROM)*k/CAP_RINGS),e=s*90;
+      /* ring k brings the cover from (k-1)/n to k/n */
+      fs.push({type:'Feature',properties:{c,o:1/(CAP_RINGS-k+1)},geometry:{type:'Polygon',coordinates:[[[-180,a],[180,a],[180,e],[-180,e],[-180,a]]]}})}});
+  return{type:'FeatureCollection',features:fs}}
+/* cap colours: [north, south]; null where the stretched map is one plain colour already (open sea) */
+function capInk(st,theme){
+  if(theme==='satellite')return['#0a4b60','#f5f8ff'];
+  const dark=theme==='dark',shortbread=st.layers.some(l=>l['source-layer']==='water_polygons');
+  if(shortbread)return[null,dark?'#282725':'#f8f4f0'];
+  return[null,dark?'#060606':'#e2ecec']}
+
+/* ---------- satellite pictures of the poles ----------
+   The world imagery stops at about 85°, but Esri has the same kind of imagery in two polar maps (seen from above each pole, not Mercator).
+   MapLibre can't draw those, so this is a small WebGL layer of its own: a round sheet over each pole, coloured from the polar tiles.
+   Until they arrive, or if they fail, the plain caps show. */
 const POLAR='https://server.arcgisonline.com/ArcGIS/rest/services/Polar/',POLAR_RES=238810.8147546; /* metres per pixel at level 0, on both maps */
 /* ox, oy: corner the tiles are counted from. f: map position of the pole. s: north or south. lon0: the meridian that points down (north) or up (south).
    max: deepest level used; past level 8 the northern sea has no more detail and turns darker */
@@ -10,7 +37,7 @@ const POLES=[{s:1,name:'Arctic_Imagery',ox:-28567784.109255,oy:32567784.109255,f
 const PH_FROM=83.2,PH_FULL=84,PH_BASE=7,PH_N=8;
 /* metres from the pole on the polar map (polar stereographic on WGS84; the north map has scale .994 at the pole, the south one is true at 71°) */
 const polT=lat=>{const e=Math.sqrt(WE2),p=lat*RAD,q=e*Math.sin(p);return Math.tan(Math.PI/4-p/2)/((1-q)/(1+q))**(e/2)};
-function polRho(s,lat){const a=WA*1000,e=Math.sqrt(WE2),t=polT(lat);
+function polRho(s,lat){const a=WA,e=Math.sqrt(WE2),t=polT(lat);
   if(s>0)return 2*a*.994*t/Math.sqrt((1+e)**(1+e)*(1-e)**(1-e));
   const c=71*RAD;return a*Math.cos(c)/Math.sqrt(1-WE2*Math.sin(c)**2)*t/polT(71)}
 /* position on the polar map, counted from the pole */
@@ -36,7 +63,7 @@ function polMesh(p){const lats=[],v=[],ix=[],m=120;for(let a=PH_FROM;a<89.99;a+=
   return{v:new Float32Array(v),ix:new Uint16Array(ix)}}
 
 /* ---------- pictures: PH_N by PH_N tiles in one texture, filled as they arrive ---------- */
-function polWindow(gl,p,lv,col,row){
+function polWindow(map,gl,p,lv,col,row){
   const px=PH_N*256,size=POLAR_RES/2**lv*256,w={lv,col,row,left:0,queue:[],dead:false,ok:0,
     at:[(p.ox+col*size-p.f)/1e6,(p.oy-row*size-p.f)/1e6,1e6/(size*PH_N)],tex:gl.createTexture()};
   gl.bindTexture(gl.TEXTURE_2D,w.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,px,px,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -57,17 +84,21 @@ function polUpload(gl,w){if(!w.queue.length)return;
 function polDrop(gl,w){if(w){w.dead=true;gl.deleteTexture(w.tex)}}
 
 /* ---------- the layer ---------- */
-/* is any of this pole's sheet on screen? Its nearest point to the middle of the view tells */
-function polSeen(p){const c=map.getCenter(),q=onBall(c.lng,p.s*Math.max(p.s*c.lat,PH_FROM));return q[2]&&q[1]>-20&&q[1]<H+20}
+/* the point of the sheet nearest to the middle of the view */
+const polNear=(map,p)=>{const c=map.getCenter();return[c.lng,p.s*Math.max(p.s*c.lat,PH_FROM)]};
+/* is any of this pole's sheet on screen? Its nearest point tells; the margin allows for a tilted or turned map */
+function polSeen(map,p,d){const [lon,lat]=polNear(map,p),lo=lon*RAD,la=lat*RAD,v=[Math.sin(lo)*Math.cos(la),Math.sin(la),Math.cos(lo)*Math.cos(la)],k=d.clippingPlane,m=d.mainMatrix;
+  if(v[0]*k[0]+v[1]*k[1]+v[2]*k[2]+k[3]<0)return false;
+  const at=i=>m[i]*v[0]+m[i+4]*v[1]+m[i+8]*v[2]+m[i+12],w=at(3);return w>0&&Math.abs(at(0)/w)<1.6&&Math.abs(at(1)/w)<1.6}
 /* the sharp picture for the present view: level and first tile, or null when the wide one is sharp enough */
-function polWant(p){const c=map.getCenter(),mpp=6371008.8/ball.R,lv=Math.min(p.max,Math.round(Math.log2(POLAR_RES/mpp)));
-  if(lv<=PH_BASE)return null;const size=POLAR_RES/2**lv*256,la=p.s*Math.max(p.s*c.lat,PH_FROM),[x,y]=polXY(p,c.lng,la);
+function polWant(map,p){const c=map.getCenter(),mpp=6371008.8*2*Math.PI*Math.cos(c.lat*RAD)/(512*2**map.getZoom()),lv=Math.min(p.max,Math.round(Math.log2(POLAR_RES/mpp)));
+  if(lv<=PH_BASE)return null;const size=POLAR_RES/2**lv*256,[x,y]=polXY(p,...polNear(map,p));
   return{lv,col:Math.round((x+p.f-p.ox)/size-PH_N/2),row:Math.round((p.oy-y-p.f)/size-PH_N/2)}}
-function polPhoto(){
+function polPhoto(map){
   let prog,loc,sheets=[],blank;
   const sh=(gl,t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
   const same=(a,b)=>a&&b&&a.lv===b.lv&&a.col===b.col&&a.row===b.row;
-  return{id:'poles_photo',type:'custom',renderingMode:'2d',
+  return{id:ID+'photo',type:'custom',renderingMode:'2d',
     onAdd(m,gl){
       prog=gl.createProgram();gl.attachShader(prog,sh(gl,gl.VERTEX_SHADER,PH_VS));gl.attachShader(prog,sh(gl,gl.FRAGMENT_SHADER,PH_FS));gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.warn('polar imagery:',gl.getProgramInfoLog(prog));prog=null;return}
@@ -80,14 +111,14 @@ function polPhoto(){
     onRemove(m,gl){for(const s of sheets){for(const w of[s.wide,s.sharp,s.next])polDrop(gl,w);gl.deleteBuffer(s.vb);gl.deleteBuffer(s.ib)}
       sheets=[];gl.deleteTexture(blank);gl.deleteProgram(prog);prog=null},
     render(gl,o){
-      if(!prog||!globe)return;ballSync();const d=o.defaultProjectionData;if(!ball||d.projectionTransition<1)return;
-      for(const s of sheets){const p=s.p;if(!polSeen(p))continue;
-        if(!s.wide){const size=POLAR_RES/2**PH_BASE*256;s.wide=polWindow(gl,p,PH_BASE,Math.round((p.f-p.ox)/size)-PH_N/2,Math.round((p.oy-p.f)/size)-PH_N/2)}
+      if(!prog)return;const d=o.defaultProjectionData;if(d.projectionTransition<1)return; /* only while the map is a ball */
+      for(const s of sheets){const p=s.p;if(!polSeen(map,p,d))continue;
+        if(!s.wide){const size=POLAR_RES/2**PH_BASE*256;s.wide=polWindow(map,gl,p,PH_BASE,Math.round((p.f-p.ox)/size)-PH_N/2,Math.round((p.oy-p.f)/size)-PH_N/2)}
         /* a sharper picture is fetched once the view rests, and takes over when all of it is there */
-        if(!map.isMoving()){const w=polWant(p);
+        if(!map.isMoving()){const w=polWant(map,p);
           if(!w){for(const k of['sharp','next']){polDrop(gl,s[k]);s[k]=null}}
           else if(same(w,s.sharp)){polDrop(gl,s.next);s.next=null}
-          else if(!same(w,s.next)){polDrop(gl,s.next);s.next=polWindow(gl,p,w.lv,w.col,w.row)}}
+          else if(!same(w,s.next)){polDrop(gl,s.next);s.next=polWindow(map,gl,p,w.lv,w.col,w.row)}}
         polUpload(gl,s.wide);if(s.next){polUpload(gl,s.next);if(!s.next.left){polDrop(gl,s.sharp);s.sharp=s.next;s.next=null}}
         /* the wide picture fades in once it is complete, so no single tiles pop up */
         if(s.wide.left||!s.wide.ok)continue;if(!s.t0)s.t0=performance.now();const op=Math.min(1,(performance.now()-s.t0)/400);if(op<1)map.triggerRepaint();
@@ -98,3 +129,36 @@ function polPhoto(){
         gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,s.ib);
         for(const [l,off] of[[loc.pos,0],[loc.map,12]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,off)}
         gl.drawElements(gl.TRIANGLES,s.n,gl.UNSIGNED_SHORT,0)}}}}
+
+/* ---------- switching ---------- */
+class GlobePoles{
+  /* map: a MapLibre map. options:
+     theme   'light', 'dark' or 'satellite', or a function that returns one (asked again after every setStyle)
+     photo   real imagery over the caps when the theme is satellite (default true)
+     colors  the two cap colours, [north, south], in place of the built-in ones; null for no cap. Or a function that returns them,
+             or null for the built-in ones */
+  constructor(map,{theme='light',photo=true,colors=null}={}){
+    this.map=map;this.theme=theme;this.photo=photo;this.colors=colors;
+    this._sync=()=>this._apply();map.on('style.load',this._sync);map.on('projectiontransition',this._sync);this._apply()}
+
+  remove(){const m=this.map;m.off('style.load',this._sync);m.off('projectiontransition',this._sync);if(m.style)this._clear()}
+
+  _clear(){const m=this.map;for(const l of [ID+'photo',ID+'cap'])if(m.getLayer(l))m.removeLayer(l);if(m.getSource(ID+'cap'))m.removeSource(ID+'cap')}
+
+  /* the caps are only on the map while it is a globe; the flat map needs none */
+  _apply(){const m=this.map,st=m.getStyle();if(!st)return;
+    const pr=m.getProjection(),ball=!!pr&&pr.type!==undefined&&pr.type!=='mercator';
+    if(!ball){this._clear();return}
+    if(m.getLayer(ID+'cap'))return;
+    const theme=typeof this.theme==='function'?this.theme():this.theme;
+    /* above the land, ice, sea and imagery, below lines and names */
+    const ground=l=>l.type==='raster'||l.type==='fill'&&/^(water|water_polygons|ocean|land|landcover)$/.test(l['source-layer']||'');
+    let at=-1;st.layers.forEach((l,i)=>{if(ground(l))at=i});const next=st.layers[at+1]&&st.layers[at+1].id;
+    const photo=theme==='satellite'&&this.photo,own=typeof this.colors==='function'?this.colors():this.colors;
+    m.addSource(ID+'cap',{type:'geojson',data:capShapes(own||capInk(st,theme)),tolerance:0,...(photo?{attribution:'© Esri, Maxar, Earthstar Geographics'}:{})});
+    m.addLayer({id:ID+'cap',type:'fill',source:ID+'cap',paint:{'fill-color':['get','c'],'fill-opacity':['get','o'],'fill-antialias':false}},next);
+    if(photo)m.addLayer(polPhoto(m),next)}
+}
+
+globalThis.IndiaMapLayers={...globalThis.IndiaMapLayers,GlobePoles};
+})();
