@@ -1,5 +1,6 @@
 /* Polar caps on the globe. Web map tiles stop at about 85° north and south, and MapLibre stretches their last row of pixels (or their
-   shapes) to the pole, which shows as streaks and wedges meeting in a point. A cap in the colour of the map around it covers that part. */
+   shapes) to the pole, which shows as streaks and wedges meeting in a point. A cap in the colour of the map around it covers that part.
+   On satellite, real polar imagery is then laid over it (poles-photo.js). */
 /* cap colours: [north, south]; null where the stretched map is one plain colour already (open sea) */
 function capInk(){
   if(layer==='sat')return['#0a4b60','#f5f8ff'];
@@ -22,4 +23,5 @@ function capSync(){
   const ground=l=>l.type==='raster'||l.type==='fill'&&/^(water|water_polygons|ocean|land|landcover)$/.test(l['source-layer']||'');
   const next=st.layers[st.layers.findLastIndex(ground)+1];
   map.addSource('poles',{type:'geojson',data:capShapes(capInk()),tolerance:0});
-  map.addLayer({id:'poles',type:'fill',source:'poles',paint:{'fill-color':['get','c'],'fill-opacity':['get','o'],'fill-antialias':false}},next&&next.id)}
+  map.addLayer({id:'poles',type:'fill',source:'poles',paint:{'fill-color':['get','c'],'fill-opacity':['get','o'],'fill-antialias':false}},next&&next.id)
+  if(layer==='sat')map.addLayer(polPhoto(),next&&next.id)}
