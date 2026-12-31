@@ -12,11 +12,8 @@ The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves
 | `css/game.css` | Styles of the Lost Square game |
 | `js/core/digipin.js` | DIGIPIN grid: bounding box, 4×4 symbols, spiral order, `encode`, display formats (`disp`, `raw`, `fmt`, `DSYM`) |
 | `js/map/map.js` | MapLibre map, providers (OpenFreeMap / VersaTiles / OSM), satellite style, automatic fallback |
-| `js/map/names.js` | Language of map names: English plus the state's own script (`nameText`), drawn as pictures because MapLibre can't join Indian letters; `assets/local-names.json` |
-| `js/map/layers.js` | District/taluka names, roads and borders on every base map: the switches, `assets/admin-india.pmtiles`, India-view country borders |
+| `js/map/layers.js` | This site's switches for names, roads and borders, on top of the shared map layers below |
 | `js/map/globe.js` | Globe view: projection (`ballSync`, `onBall`), box sizes note |
-| `js/map/poles.js` | Polar caps on the globe: cover the part past 85° where map tiles end and get stretched |
-| `js/map/poles-photo.js` | Satellite view: real imagery of both poles from Esri's two polar maps, drawn over the caps by a WebGL layer of its own |
 | `js/map/view.js` | Map helpers: interaction on/off, canvas size, `P` (project, flat or globe), `cur`, `fit`, `homeCam` |
 | `js/map/scale.js` | Scale bar (km and m) |
 | `js/map/input.js` | Hover, click to pick, lat/lon form, zoom buttons |
@@ -41,6 +38,9 @@ The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves
 | `js/share/qr.js` | QR code (what it opens, PNG, download) |
 | `js/vendor/qrcode.js` | qrcode-generator (MIT), unchanged |
 | `js/vendor/pmtiles.js` | pmtiles 4.5.0 (BSD-3-Clause), unchanged |
+| `js/vendor/india-map-layer.js` | Shared map layers: India's borders, state/district/taluka lines and names, place names with the state's own script. Copied, don't edit here |
+| `js/vendor/globe-poles.js` | Shared: polar caps and polar satellite imagery on the globe. Copied, don't edit here |
+| `js/vendor/india-map-layer.version.txt` | Which commit of the shared repository the copies come from |
 | `js/services/search.js` | Place search (Photon / Nominatim), shared 1 request/s limiter, run limit |
 | `js/services/places.js` | Place name for a spot (Nominatim, Photon, India Post PIN) |
 | `js/game/places.js` | Lost Square: the mystery places (name, position, clue) |
@@ -55,8 +55,7 @@ The live site is `index.html` + `css/` + the files in `js/`. GitHub Pages serves
 - The overlay draws the grid in both views. Use `boxPath` / `boxRect` / `lineTo` rather than `P` of two corners, or it will be wrong on the globe.
 - The localStorage key `digipin-game` holds the game's best scores, today's daily game and the places already seen.
 - The keys `digipin-show-*`, `digipin-latlon`, `digipin-tropics` in localStorage hold the map layer switches.
-- `assets/local-names.json` (language areas, town names) is built by `tools/build_local_names.py`.
-- `assets/admin-india.pmtiles` is built by `tools/build_admin.sh`. Test through a web server that supports range requests (GitHub Pages does; `python -m http.server` does not, and then only the base map's own borders show).
+- The map layers come from the separate `india-map-layer` repository: `js/vendor/india-map-layer.js`, `js/vendor/globe-poles.js`, `js/vendor/pmtiles.js`, and `admin-india.pmtiles`, `borders-india-view.geojson` and `local-names.json` in `assets/`. Change them there (its `tools/` build the data), then copy them here with `tools/update_map_layer.sh PATH_TO_CHECKOUT` and raise `?v=`. An edit made here is lost at the next copy.
 - Every css and js link in `index.html` ends in `?v=N`. Raise N on all of them with every change to those files (`sed -i 's/?v=3"/?v=4"/' index.html`). Without it a browser can pair a new page with an old saved file, and buttons stop working.
 - New file: add its `<script>` tag in the right place and a line in the table above.
 - `offline/index.html` (the artifact version) stays one self-contained file on purpose.
